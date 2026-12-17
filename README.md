@@ -26,7 +26,7 @@ Get the latest version from the [Releases](https://github.com/vefilippo/pheme/re
 | Platform | File | Notes |
 |----------|------|-------|
 | Windows 10/11 x64 | `…-windows-x64-portable.zip` | Unzip and run `Pheme.exe`; the Visual C++ runtime is included |
-| Windows 10/11 x64 | `…-windows-x64.msi` | Installer |
+| Windows 10/11 x64 | `…-windows-setup.exe` | Installer |
 | macOS 10.13+ (Intel) | `…-macOS-10.13-x86_64.dmg` | For older Macs; see below |
 
 **Coming from Artemis?** The first time Pheme starts, it imports your Artemis settings and paired hosts, so you don't need to pair again. Pheme installs alongside Artemis rather than replacing it.
