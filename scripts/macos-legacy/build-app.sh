@@ -41,7 +41,7 @@ cd "$BUILD"
 qmake "$ROOT/artemis.pro" \
     CONFIG+=release CONFIG-=debug_and_release \
     CONFIG+=disable-prebuilts \
-    CONFIG+=qtquickcompiler \
+    CONFIG+=qtquickcompiler CONFIG+=c++17 \
     CONFIG+=sdk_no_version_check \
     QMAKE_MACOSX_DEPLOYMENT_TARGET=$MIN_OS \
     QMAKE_APPLE_DEVICE_ARCHS=x86_64

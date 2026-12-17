@@ -34,9 +34,9 @@ jobs:
     - name: Build tools
       run: brew install nasm pkg-config cmake || true
 
-    - name: Cache dependencies
+    - name: Restore dependencies
       id: deps-cache
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
         path: ${{ env.DEPS_PREFIX }}
         key: macos-legacy-deps-${{ hashFiles('scripts/macos-legacy/build-deps.sh') }}
@@ -44,6 +44,14 @@ jobs:
     - name: Build dependencies for macOS 10.13
       if: steps.deps-cache.outputs.cache-hit != 'true'
       run: bash scripts/macos-legacy/build-deps.sh "$DEPS_PREFIX"
+
+    # Saved right away, so a later failure in the app build doesn't discard them
+    - name: Save dependencies
+      if: steps.deps-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ env.DEPS_PREFIX }}
+        key: ${{ steps.deps-cache.outputs.cache-primary-key }}
 
     - name: Install Qt 5.15
       uses: jurplel/install-qt-action@v4
