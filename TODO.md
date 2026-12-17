@@ -24,6 +24,12 @@ The **?** button and the **Help** buttons in error dialogs still open the Moonli
 - **Show progress during export and import.** Key derivation freezes the window for 1–2 s on old Macs.
 - **Test the import on a real Mac,** including the macOS 10.13 build.
 
+## Builds
+
+- **Main macOS build fails on GitHub's newest runner.** `macos-latest` is now macOS 26 with Xcode 26.6, which rejects Qt 6.8.3's `qyieldcpu.h` (implicit `__yield`). Pin the macOS job in `.github/workflows/dev-build.yml` to `macos-15`, or move to a Qt release that builds with Xcode 26. v0.7.0 shipped without this build.
+- **CI artifact names still say `artemis-…`** in `dev-build.yml`. Rename them to `pheme-…`.
+- **Attach the Windows ARM64 portable zip** to releases; CI already builds it.
+
 ## Other
 
 - `app/backend/computermanager.cpp`: OTP pairing writes the PIN and passphrase to the debug log. Remove those lines.
