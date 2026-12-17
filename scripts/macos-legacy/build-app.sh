@@ -48,7 +48,8 @@ qmake "$ROOT/artemis.pro" \
 echo "::endgroup::"
 
 echo "::group::make"
-make -j "$JOBS"
+# -k: report every compile error in one run, still fail at the end
+make -k -j "$JOBS"
 echo "::endgroup::"
 
 APP="$(find "$BUILD/app" -maxdepth 2 -name Pheme.app -type d | head -1)"
