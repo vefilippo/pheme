@@ -19,6 +19,10 @@ Q_DECLARE_OPAQUE_POINTER(NvComputer*)
 #ifndef NVHTTP_OPAQUE_DECLARED  
 #define NVHTTP_OPAQUE_DECLARED
 Q_DECLARE_OPAQUE_POINTER(NvHTTP*)
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+// Qt 5 also needs the pointer type registered to use it in Q_INVOKABLE methods
+Q_DECLARE_METATYPE(NvHTTP*)
+#endif
 #endif
 
 /**
