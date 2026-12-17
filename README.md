@@ -1,311 +1,93 @@
-# Artemis Qt
+# Pheme
 
-> **About this fork** — personal Windows build of [wjbeckett/artemis](https://github.com/wjbeckett/artemis) with **microphone streaming** to an [Apollo host with mic passthrough](https://github.com/vefilippo/Apollo).
->
-> - Microphone capture (Opus 48 kHz mono, 20 ms) ported from [logabell/moonlight-qt-mic](https://github.com/logabell/moonlight-qt-mic); toggle and device picker in *Settings → Audio*.
-> - Streaming library: [vefilippo/moonlight-common-c](https://github.com/vefilippo/moonlight-common-c) with the mic stream and **AES-GCM** mic encryption.
-> - Windows build script works with standalone VS 2022 Build Tools and ships the VC++ runtime in the portable zip.
-> - Version 0.6.7.1. Portable Windows x64 build: see [Releases](https://github.com/vefilippo/artemis/releases).
+Pheme is a desktop client for game streaming from [Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) hosts that **sends your microphone to the host**. You can use voice chat in games and talk on calls on the streaming PC while you play from another room.
 
-[Artemis Qt](https://github.com/wjbeckett/artemis) is an enhanced cross-platform client for NVIDIA GameStream and [Apollo](https://github.com/ClassicOldSong/Apollo)/[Sunshine](https://github.com/LizardByte/Sunshine) servers. It brings the advanced features from [Artemis Android](https://github.com/ClassicOldSong/moonlight-android) to desktop platforms.
+It runs on Windows, and should also build for macOS and Linux (the code is cross-platform, but only Windows builds have been tested so far).
 
-## 🙏 Attribution
+> **Name:** Pheme is the Greek goddess of voice and rumor. It's a fitting name for a client whose main addition is carrying your voice to the host.
 
-Artemis Qt is built upon the excellent foundation of [**Moonlight Qt**](https://github.com/moonlight-stream/moonlight-qt) by the [Moonlight Team](https://github.com/moonlight-stream). We extend our sincere gratitude to the original developers for creating such a robust and well-architected streaming client.
+## What Pheme adds
 
-**Key Credits:**
-- **Core streaming technology** - [Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt)
-- **Enhanced features inspiration** - [Artemis Android](https://github.com/ClassicOldSong/moonlight-android) by [ClassicOldSong](https://github.com/ClassicOldSong)
-- **Server compatibility** - [Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) projects
+- **Microphone streaming.** Your mic is captured with SDL, encoded as Opus (48 kHz mono, 20 ms frames, with in-band FEC) and sent to the host over its own stream.
+- **Encrypted mic packets.** Mic audio is encrypted with AES-GCM. This is a local protocol extension (`SS_ENC_MICROPHONE_GCM`, `0x10`), implemented in [vefilippo/moonlight-common-c](https://github.com/vefilippo/moonlight-common-c).
+- **Device picker and level meter.** In *Settings → Audio* you can choose the input device and see a live level meter, so you can check the mic works before you connect.
+- **Mute during a stream.** Press `Ctrl + Alt + Shift + K` or use the Quick Menu. While muted, Pheme sends silence instead of stopping, so the host's audio playback stays continuous and unmuting is instant.
 
-[![Build Status](https://github.com/wjbeckett/artemis/workflows/Build%20Artemis%20Qt/badge.svg)](https://github.com/wjbeckett/artemis/actions)
-[![Downloads](https://img.shields.io/github/downloads/wjbeckett/artemis/total)](https://github.com/wjbeckett/artemis/releases)
+The host must accept the microphone stream. Use [vefilippo/Apollo](https://github.com/vefilippo/Apollo), an Apollo build with mic passthrough. A standard Apollo or Sunshine host still works for video and audio, and simply ignores the mic.
 
-## 💖 Support the Project
+Everything else comes from Artemis Qt and Moonlight Qt (see [History](#history)): hardware decoding (H.264, HEVC, AV1), HDR, up to 7.1 surround, clipboard sync, server commands, OTP pairing, the in-stream Quick Menu, fractional refresh rates, resolution scaling, virtual display control and gamepad support.
 
-If you find Artemis Qt useful and want to support continued development, you can:
+## Download
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/wjbeckett)
+Portable Windows x64 builds are on the [Releases](https://github.com/vefilippo/pheme/releases) page. Unzip the archive and run it; the Visual C++ runtime is included.
 
-Your support helps cover development time, testing on multiple platforms, and keeping the project maintained. Every contribution, no matter how small, is greatly appreciated! 🙏
+> Executables and installers are still named *Artemis* until the file rebranding lands.
 
-**Other ways to support:**
-- ⭐ **Star the repository** to show your appreciation
-- 🐛 **Report bugs** and help improve the experience for everyone
-- 🔄 **Share Artemis** with other gamers and streamers
-- 💻 **Contribute code** or documentation improvements
+### macOS
 
-## ✨ Artemis Features
+macOS builds come from the GitHub Actions workflow (`.github/workflows/dev-build.yml`, job *macOS Development Build*) and are unsigned. The first time you open the app, right-click it and choose **Open**. If macOS says the app "is damaged", run:
 
-Artemis Qt includes all the features of Moonlight Qt, plus these enhanced capabilities:
-
-### 🎯 Phase 1 (Foundation) - Complete
-- **📋 Clipboard Sync** - Seamlessly sync clipboard content between client and server - ✅ **COMPLETE**
-- **⚡ Server Commands** - Execute custom commands on the Apollo/Sunshine server - ✅ **COMPLETE**
-- **🔐 OTP Pairing** - One-Time Password pairing for enhanced security - ✅ **COMPLETE**
-- **🎮 Quick Menu** - In-stream overlay menu for easy access to controls - ✅ **COMPLETE**
-
-### 🎮 Phase 2 (Client Controls) - Complete
-- **🖥️ Fractional Refresh Rate** - Client-side control for custom refresh rates (e.g., 90Hz, 120Hz) - ✅ **COMPLETE**
-- **📐 Resolution Scaling** - Client-side resolution scaling for better performance - ✅ **COMPLETE**
-- **🖼️ Virtual Display Control** - Choose whether to use virtual displays - ✅ **COMPLETE**
-
-### 🆕 Phase 3 (UUID & Modern Features) - Complete
-- **🆔 UUID-Based App Launching** - Modern app identification system for Apollo/Sunshine servers - ✅ **COMPLETE**
-- **🔄 Automatic Fallback** - Seamlessly falls back to legacy app IDs when UUIDs unavailable - ✅ **COMPLETE**
-- **🎨 Visual Rebranding** - Official Artemis icons and art:// protocol compatibility with Apollo Android - ✅ **COMPLETE**
-- **🚀 Development Builds** - Automated development builds with changelogs for all platforms - ✅ **COMPLETE**
-
-### 🚀 Phase 4 (Advanced) - In Progress
-- **📱 App Ordering** - Custom app ordering without compatibility mode
-- **🔍 Permission Viewing** - View and manage server-side permissions - ✅ **COMPLETE**
-- **🎯 Input-Only Mode** - Stream input without video for remote control scenarios
-
-## 🎮 Perfect for Steam Deck
-
-Artemis Qt is specifically optimized for handheld gaming devices like the Steam Deck:
-
-- **Embedded Mode** - Optimized UI for handheld devices
-- **GPU-Optimized Rendering** - Efficient rendering for lower-power GPUs
-- **Touch-Friendly Interface** - Designed for touch and gamepad navigation
-- **Power Efficient** - Optimized for battery life
-- **Gamepad Shortcuts** - Built-in gamepad combinations for quick access to features
-
-## 🎮 Keyboard and Gamepad Shortcuts
-
-### Quick Menu Toggle
-
-**Keyboard:** `Ctrl + Alt + Shift + \`
-
-**Gamepad:** `Select + L1 + R1 + Y`
-
-> **💡 Pro Tip:** The Quick Menu provides instant access to clipboard sync, server commands, streaming controls, and more - all without leaving your game!
-
-### Other Shortcuts
-
-**Keyboard Shortcuts** (All require `Ctrl + Alt + Shift` prefix):
-- `\` - **Toggle Quick Menu** (NEW!)
-- `Q` - Quit stream
-- `E` - Quit stream and exit application
-- `S` - Toggle performance stats overlay
-- `X` - Toggle fullscreen
-- `M` - Toggle mouse capture mode
-- `Z` - Toggle input capture
-- `C` - Toggle cursor visibility
-- `V` - Paste clipboard text
-- `L` - Toggle pointer region lock
-- `D` - Minimize window
-- `K` - Mute/unmute the microphone
-
-**Gamepad Shortcuts:**
-- `Select + L1 + R1 + Y` - **Toggle Quick Menu** (NEW!)
-- `Start + Select + L1 + R1` - Quit stream
-- `Select + L1 + R1 + X` - Toggle performance stats overlay
-- Long press `Start` - Toggle mouse emulation mode
-
-> **Note:** The Quick Menu provides easy access to clipboard sync, server commands, and other streaming controls during your session.
-
-## 📥 Downloads
-All downloads are available in [Releases](https://github.com/wjbeckett/artemis/releases) 
-
-### �️ Platform Support
-
-**Windows:**
-- **x64 (Intel/AMD)** - Full support with MSI installer and portable ZIP
-- **ARM64** - ✨ **NEW!** Native support for Windows on ARM devices (Surface Pro X, Copilot+ PCs, etc.)
-
-**macOS:**
-- **Universal Binary** - Native support for both Intel and Apple Silicon Macs
-
-**Linux:**
-- **x64 AppImage** - Universal Linux package for x64 systems
-- **x64 Flatpak** - Sandboxed package available via Flathub
-- **Steam Deck** - Optimized builds for Valve's handheld gaming device
-
-### �🍎 macOS Installation Notes
-Development builds may show "Artemis.app is damaged" due to macOS security features. To fix this:
-
-**Option 1 (Recommended):**
 ```bash
-# Remove quarantine attributes
 xattr -cr /path/to/Artemis.app
 ```
 
-**Option 2:**
-1. Go to **System Preferences** > **Security & Privacy** > **General**
-2. Click **"Allow Anyway"** when prompted about Artemis
-3. Try launching the app again
+macOS asks for microphone permission the first time a stream starts with the mic enabled.
 
-This is normal for development builds and doesn't indicate actual damage to the application.  
+## Shortcuts
 
-> **🔥 Latest Development Features:**
-> - **🖥️ Windows ARM64 Support** - Native builds for Windows on ARM devices
-> - **🎮 Enhanced Quick Menu** - New keyboard (`Ctrl+Alt+Shift+\`) and gamepad shortcuts (`Select+L1+R1+Y`)
-> - Permission viewing from the client
-> - Complete Artemis rebranding with official icons and art:// protocol support
-> - UUID-based app launching for modern Apollo/Sunshine servers
-> - Enhanced error handling and logging
-> - Improved compatibility with latest server versions
+All keyboard shortcuts use the `Ctrl + Alt + Shift` prefix.
 
-## 🎮 Moonlight Features (Inherited)
- - Hardware accelerated video decoding on Windows, Mac, and Linux
- - H.264, HEVC, and AV1 codec support (AV1 requires Sunshine and a supported host GPU)
- - YUV 4:4:4 support (Sunshine only)
- - HDR streaming support
- - 7.1 surround sound audio support
- - 10-point multitouch support (Sunshine only)
- - Gamepad support with force feedback and motion controls for up to 16 players
- - Support for both pointer capture (for games) and direct mouse control (for remote desktop)
- - Support for passing system-wide keyboard shortcuts like Alt+Tab to the host
+| Key | Action |
+|-----|--------|
+| `\` | Toggle the Quick Menu |
+| `K` | Mute/unmute the microphone |
+| `Q` | Quit stream |
+| `E` | Quit stream and exit |
+| `S` | Toggle performance stats |
+| `X` | Toggle fullscreen |
+| `M` | Toggle mouse capture mode |
+| `Z` | Toggle input capture |
+| `C` | Toggle cursor visibility |
+| `V` | Paste clipboard text |
+| `L` | Toggle pointer region lock |
+| `D` | Minimize window |
 
-## 🛠️ Building from Source
+| Gamepad | Action |
+|---------|--------|
+| `Select + L1 + R1 + Y` | Toggle the Quick Menu |
+| `Start + Select + L1 + R1` | Quit stream |
+| `Select + L1 + R1 + X` | Toggle performance stats |
+| Long press `Start` | Toggle mouse emulation |
 
-### Quick Start
+## Building
+
 ```bash
-# Clone the repository
-git clone https://github.com/wjbeckett/artemis.git
-cd artemis
-
-# Run the development setup script
-chmod +x scripts/setup-dev.sh
-./scripts/setup-dev.sh
-
-# The script will install dependencies and build the project
+git clone --recursive https://github.com/vefilippo/pheme.git
+cd pheme
 ```
 
-### Manual Build Requirements
+The streaming library comes from the `moonlight-common-c` submodule ([vefilippo/moonlight-common-c](https://github.com/vefilippo/moonlight-common-c)). Clone with `--recursive`, or run `git submodule update --init --recursive`.
 
-#### All Platforms
-- **Qt 6.7+** (Qt 6.8+ recommended)
-- **FFmpeg 4.0+**
-- **SDL2** and **SDL2_ttf**
-- **OpenSSL**
-- **Opus codec**
+**Requirements:** Qt 6.7+ (6.8 recommended), FFmpeg, SDL2 and SDL2_ttf, OpenSSL, Opus.
 
-#### Platform-Specific Requirements
+**Windows:** Open a Qt command prompt in the repo root and run `scripts\build-artemis-arch.bat Release`. The architecture (x64 or arm64) comes from the Qt kit on your `PATH`. This works with the standalone Visual Studio 2022 Build Tools; a full Visual Studio install isn't needed. The portable zip includes the VC++ runtime.
 
-**Windows:**
-- Visual Studio 2022 with MSVC
-- 7-Zip (for packaging)
+**macOS:** Requires Xcode 14+ and `brew install qt6 ffmpeg opus sdl2 sdl2_ttf create-dmg`. Build with `qmake6 artemis.pro CONFIG+=release && make -j$(sysctl -n hw.ncpu)`, then run `scripts/generate-dmg.sh Release`.
 
-**macOS:**
-- Xcode 14+
-- Homebrew: `brew install qt6 ffmpeg opus sdl2 sdl2_ttf create-dmg`
+**Linux:** Install the Qt 6, SDL2, FFmpeg, Opus, OpenSSL, VA-API/VDPAU and libdrm development packages, then run `qmake6 artemis.pro CONFIG+=release && make -j$(nproc)`.
 
-**Linux:**
-```bash
-# Ubuntu/Debian
-sudo apt install qt6-base-dev qt6-declarative-dev libqt6svg6-dev \
-  qml6-module-qtquick-controls qml6-module-qtquick-templates \
-  qml6-module-qtquick-layouts libegl1-mesa-dev libgl1-mesa-dev \
-  libopus-dev libsdl2-dev libsdl2-ttf-dev libssl-dev \
-  libavcodec-dev libavformat-dev libswscale-dev libva-dev \
-  libvdpau-dev libxkbcommon-dev wayland-protocols libdrm-dev
+## History
 
-# Fedora/RHEL
-sudo dnf install qt6-qtbase-devel qt6-qtdeclarative-devel \
-  qt6-qtsvg-devel openssl-devel SDL2-devel SDL2_ttf-devel \
-  ffmpeg-devel libva-devel libvdpau-devel opus-devel \
-  pulseaudio-libs-devel alsa-lib-devel libdrm-devel
-```
+Pheme builds on several earlier projects:
 
-### Build Commands
-```bash
-# Initialize submodules
-git submodule update --init --recursive
+1. **[Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt)** by the [Moonlight Team](https://github.com/moonlight-stream) provides the core: the GameStream protocol, decoding, rendering and input.
+2. **[Artemis Android](https://github.com/ClassicOldSong/moonlight-android)** by [ClassicOldSong](https://github.com/ClassicOldSong), the author of the Apollo host, added Apollo-specific features (clipboard sync, server commands, OTP pairing, virtual displays, UUID app launching).
+3. **[Artemis Qt](https://github.com/wjbeckett/artemis)** by [wjbeckett](https://github.com/wjbeckett) brought those features to desktop and added the Quick Menu, fractional refresh rates, resolution scaling and multi-platform CI. [Support wjbeckett on Ko-fi](https://ko-fi.com/wjbeckett).
+4. **[moonlight-qt-mic](https://github.com/logabell/moonlight-qt-mic)** by [logabell](https://github.com/logabell) supplied the original microphone capture, which Pheme ported onto Artemis Qt.
+5. **Pheme** (this repo; formerly `vefilippo/artemis`) adds AES-GCM mic encryption, device selection, the level meter, mute, and Windows packaging fixes.
 
-# Configure and build
-qmake6 moonlight-qt.pro CONFIG+=release
-make -j$(nproc)  # Linux
-make -j$(sysctl -n hw.ncpu)  # macOS
-nmake  # Windows
-```
+Thanks also to [LizardByte](https://github.com/LizardByte) for Sunshine.
 
-## 🎮 Features Comparison
+## License
 
-| Feature | Moonlight Qt | Artemis Qt |
-|---------|--------------|------------|
-| GameStream/Sunshine Support | ✅ | ✅ |
-| Hardware Video Decoding | ✅ | ✅ |
-| HDR Streaming | ✅ | ✅ |
-| 7.1 Surround Sound | ✅ | ✅ |
-| Multi-touch Support | ✅ | ✅ |
-| **Clipboard Sync** | ❌ | ✅ |
-| **Server Commands** | ❌ | ✅ |
-| **OTP Pairing** | ❌ | ✅  |
-| **Quick Menu** | ❌ | ✅ |
-| **Fractional Refresh Rates** | ❌ | ✅ |
-| **Resolution Scaling** | ❌ | ✅ |
-| **Virtual Display Control** | ❌ | ✅ |
-| **UUID-Based App Launching** | ❌ | ✅ |
-| **Development Builds** | ❌ | ✅ |
-| **Permission Viewing** | ❌ | ✅ |
-| **Custom App Ordering** | ❌ | 📋 |
-| **Input-Only Mode** | ❌ | 📋 |
-
-Legend: ✅ Available, 🚧 In Development, 📋 Planned
-
-## 🆕 What's New
-
-### Recent Improvements
-- **�️ Windows ARM64 Support** - ✨ **NEW!** Native ARM64 builds for Windows on ARM devices (Surface Pro X, Copilot+ PCs)
-- **🎮 Enhanced Quick Menu** - Improved keyboard shortcut (`Ctrl+Alt+Shift+\`) and gamepad combo (`Select+L1+R1+Y`)
-- **�🔍 Permission Viewing** - View server-side permissions for clients
-- **Complete Visual Rebranding** - Official Artemis icons and branding from Apollo developer, art:// protocol support
-- **UUID-Based App Launching** - Modern app identification system that works seamlessly with Apollo/Sunshine servers
-- **🔄 Smart Fallback System** - Automatically uses legacy app IDs when UUIDs aren't available
-- **🔐 OTP Pairing** - Enhanced security with One-Time Password authentication
-- **🚀 Automated Development Builds** - Get the latest features with automatic changelogs for all platforms
-- **📋 Better Error Handling** - Improved logging and error messages for troubleshooting
-
-### What's Coming Next
-- **📱 Custom App Ordering** - Organize your game library exactly how you want
-- **🎯 Input-Only Mode** - Remote control without video streaming for lightweight scenarios
-
-### Development Process
-We now have **automated development builds** that:
-- 🔄 Build automatically on every development push
-- 📋 Generate detailed changelogs from commit messages
-- 🎯 Support all platforms (Windows, macOS, Linux, AppImage, Flatpak, Steam Deck)
-- ⚡ Let you test new features immediately
-
-Want to help test new features? Check out our [development releases](https://github.com/wjbeckett/artemis/releases?q=prerelease%3Atrue)!
-
-## 🤝 Contributing
-
-We welcome contributions! Here's how to get started:
-
-1. **Fork the repository**
-2. **Create a feature branch**: `git checkout -b feature/amazing-feature`
-3. **Make your changes** and test thoroughly
-4. **Commit your changes**: `git commit -m 'Add amazing feature'`
-5. **Push to the branch**: `git push origin feature/amazing-feature`
-6. **Open a Pull Request**
-
-### Development Guidelines
-- Follow the existing code style
-- Add tests for new features
-- Update documentation as needed
-- Test on multiple platforms when possible
-
-## 🔗 Related Projects
-
-- **[Artemis Android](https://github.com/ClassicOldSong/moonlight-android)** - The original Artemis for Android
-- **[Apollo Server](https://github.com/ClassicOldSong/Apollo)** - Enhanced GameStream server
-- **[Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt)** - The upstream project
-- **[Sunshine](https://github.com/LizardByte/Sunshine)** - Open-source GameStream server
-
-## 📄 License
-
-This project is licensed under the GPL v3 License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- **[ClassicOldSong](https://github.com/ClassicOldSong)** - Creator of Artemis Android and Apollo server
-- **[Moonlight Team](https://github.com/moonlight-stream)** - For the excellent foundation
-- **[LizardByte](https://github.com/LizardByte)** - For the Sunshine server
-- **All contributors** who help make this project better
-
----
-
-**Made with ❤️ for the gaming community**
+GPL v3. See [LICENSE](LICENSE).
