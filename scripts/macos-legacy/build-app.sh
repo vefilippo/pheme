@@ -75,8 +75,11 @@ while IFS= read -r -d '' f; do
         fail=1
     fi
 
-    # And must not load anything from outside the bundle or the OS
-    if otool -L "$f" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/|@executable_path|@loader_path|@rpath)' ; then
+    # And must not load anything from outside the bundle or the OS.
+    # otool -L also lists a dylib's own install name (LC_ID_DYLIB), which isn't a dependency.
+    selfid=$(otool -D "$f" | tail -n +2)
+    if otool -L "$f" | tail -n +2 | awk '{print $1}' | grep -vxF -- "${selfid:-/nonexistent}" \
+        | grep -vE '^(/usr/lib/|/System/Library/|@executable_path|@loader_path|@rpath)' ; then
         echo "ERROR: $f links a library outside the bundle (above)"
         fail=1
     fi
