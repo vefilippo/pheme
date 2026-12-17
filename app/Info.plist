@@ -41,9 +41,9 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Pheme streams your microphone to your gaming PC during a session.</string>
 	<key>CFBundleVersion</key>
-	<string>0.5.6</string>
+	<string>VERSION</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.5.6</string>
+	<string>VERSION</string>
 	<key>CFBundleDisplayName</key>
 	<string>Pheme</string>
 </dict>

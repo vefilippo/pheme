@@ -4,6 +4,7 @@
 # dependencies from build-deps.sh, then packages a DMG.
 #
 # Usage: build-app.sh DEPS_PREFIX QT_DIR VERSION
+#   VERSION only labels the DMG; the app itself uses app/version.txt
 #   QT_DIR is the Qt 5.15 clang_64 directory (contains bin/qmake)
 set -euo pipefail
 
@@ -32,7 +33,6 @@ echo "::endgroup::"
 
 # The bundle declares the oldest macOS it runs on
 sed -i '' "/<key>LSMinimumSystemVersion<\/key>/{n;s|<string>.*</string>|<string>$MIN_OS</string>|;}" "$ROOT/app/Info.plist"
-echo "$VERSION" > "$ROOT/app/version.txt"
 
 echo "::group::qmake"
 rm -rf "$BUILD"
