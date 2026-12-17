@@ -95,6 +95,7 @@ Artemis Qt is specifically optimized for handheld gaming devices like the Steam 
 - `V` - Paste clipboard text
 - `L` - Toggle pointer region lock
 - `D` - Minimize window
+- `K` - Mute/unmute the microphone
 
 **Gamepad Shortcuts:**
 - `Select + L1 + R1 + Y` - **Toggle Quick Menu** (NEW!)

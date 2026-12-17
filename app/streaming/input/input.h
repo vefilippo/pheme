@@ -166,6 +166,7 @@ private:
         KeyComboTogglePointerRegionLock,
         KeyComboQuitAndExit,
         KeyComboToggleQuickMenu,
+        KeyComboToggleMicrophoneMute,
         KeyComboMax
     };
 

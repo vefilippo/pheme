@@ -11,6 +11,7 @@ MicrophoneCapture::MicrophoneCapture(QObject* parent)
     , m_Encoder(nullptr)
     , m_Streaming(false)
     , m_StopEncoderThread(false)
+    , m_Muted(false)
     , m_Initialized(false)
     , m_SdlAudioInitialized(false)
     , m_Enabled(false)
@@ -183,6 +184,18 @@ bool MicrophoneCapture::isStreaming() const
     return m_Streaming.load(std::memory_order_acquire);
 }
 
+void MicrophoneCapture::setMuted(bool muted)
+{
+    m_Muted.store(muted, std::memory_order_release);
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                "Microphone %s", muted ? "muted" : "unmuted");
+}
+
+bool MicrophoneCapture::isMuted() const
+{
+    return m_Muted.load(std::memory_order_acquire);
+}
+
 void MicrophoneCapture::audioCallback(void* userdata, Uint8* stream, int len)
 {
     auto* capture = static_cast<MicrophoneCapture*>(userdata);
@@ -202,7 +215,12 @@ void MicrophoneCapture::handleAudioData(const Uint8* stream, int len)
 
     {
         std::lock_guard lock(m_BufferMutex);
-        m_SampleBuffer.insert(m_SampleBuffer.end(), inputSamples, inputSamples + sampleCount);
+        if (m_Muted.load(std::memory_order_acquire)) {
+            m_SampleBuffer.insert(m_SampleBuffer.end(), (size_t)sampleCount, (opus_int16)0);
+        }
+        else {
+            m_SampleBuffer.insert(m_SampleBuffer.end(), inputSamples, inputSamples + sampleCount);
+        }
         constexpr size_t maxBufferedSamples = kFrameSize * 12;
         if (m_SampleBuffer.size() > maxBufferedSamples) {
             const auto trimSamples = m_SampleBuffer.size() - maxBufferedSamples;

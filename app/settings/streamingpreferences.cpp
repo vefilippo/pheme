@@ -71,7 +71,17 @@ static QReadWriteLock s_GlobalPrefsLock;
 
 StreamingPreferences::StreamingPreferences(QQmlEngine *qmlEngine)
     : m_QmlEngine(qmlEngine)
+    , m_MicrophoneMonitorDeviceId(0)
+    , m_MicrophoneMonitorTimer(new QTimer(this))
+    , m_PendingMicrophonePeak(0)
+    , m_MicrophoneMonitorLevel(0.0)
+    , m_MicrophoneMonitorActive(false)
+    , m_MicrophoneMonitorSignalDetected(false)
+    , m_MicrophoneMonitorOwnsSdlAudio(false)
 {
+    m_MicrophoneMonitorTimer->setInterval(50);
+    connect(m_MicrophoneMonitorTimer, &QTimer::timeout, this, &StreamingPreferences::updateMicrophoneMonitorState);
+
     reload();
 }
 
@@ -485,5 +495,196 @@ void StreamingPreferences::refreshMicrophoneDevices()
     if (devices != m_MicrophoneDevices) {
         m_MicrophoneDevices = devices;
         emit microphoneDevicesChanged();
+    }
+}
+
+double StreamingPreferences::microphoneMonitorLevel() const
+{
+    return m_MicrophoneMonitorLevel;
+}
+
+QString StreamingPreferences::microphoneMonitorStatus() const
+{
+    return m_MicrophoneMonitorStatus;
+}
+
+bool StreamingPreferences::microphoneMonitorSignalDetected() const
+{
+    return m_MicrophoneMonitorSignalDetected;
+}
+
+void StreamingPreferences::setMicrophoneMonitorActive(bool active)
+{
+    if (m_MicrophoneMonitorActive == active) {
+        if (active) {
+            refreshMicrophoneMonitor();
+        }
+        return;
+    }
+
+    m_MicrophoneMonitorActive = active;
+    if (active) {
+        startMicrophoneMonitor();
+    }
+    else {
+        stopMicrophoneMonitor();
+    }
+}
+
+void StreamingPreferences::refreshMicrophoneMonitor()
+{
+    if (!m_MicrophoneMonitorActive) {
+        return;
+    }
+
+    stopMicrophoneMonitor();
+    startMicrophoneMonitor();
+}
+
+void StreamingPreferences::microphoneMonitorCallback(void* userdata, Uint8* stream, int len)
+{
+    // Runs on SDL's audio thread
+    auto* prefs = static_cast<StreamingPreferences*>(userdata);
+    if (prefs != nullptr) {
+        prefs->processMicrophoneMonitorData(stream, len);
+    }
+}
+
+bool StreamingPreferences::startMicrophoneMonitor()
+{
+    if (!enableMicrophone) {
+        setMicrophoneMonitorStatus(tr("Enable microphone streaming to preview the input level."));
+        return false;
+    }
+
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+        setMicrophoneMonitorStatus(tr("Microphone preview unavailable: audio initialization failed."));
+        return false;
+    }
+    m_MicrophoneMonitorOwnsSdlAudio = true;
+
+    // Same format the stream captures in, so the preview fails exactly when streaming would
+    SDL_AudioSpec desired = {};
+    desired.freq = 48000;
+    desired.format = AUDIO_S16SYS;
+    desired.channels = 1;
+    desired.samples = 960;
+    desired.callback = &StreamingPreferences::microphoneMonitorCallback;
+    desired.userdata = this;
+
+    SDL_AudioSpec obtained = {};
+    const QByteArray deviceNameUtf8 = microphoneDevice.toUtf8();
+    const char* selectedDevice = deviceNameUtf8.isEmpty() ? nullptr : deviceNameUtf8.constData();
+    bool fellBackToDefault = false;
+
+    m_MicrophoneMonitorDeviceId = SDL_OpenAudioDevice(selectedDevice, SDL_TRUE, &desired, &obtained, 0);
+    if (m_MicrophoneMonitorDeviceId == 0 && selectedDevice != nullptr) {
+        // Mirror the stream's behavior, which also falls back to the default input
+        m_MicrophoneMonitorDeviceId = SDL_OpenAudioDevice(nullptr, SDL_TRUE, &desired, &obtained, 0);
+        fellBackToDefault = m_MicrophoneMonitorDeviceId != 0;
+    }
+
+    if (m_MicrophoneMonitorDeviceId == 0) {
+        stopMicrophoneMonitor(tr("Microphone preview unavailable: the microphone could not be opened."));
+        return false;
+    }
+
+    if (obtained.freq != desired.freq || obtained.channels != desired.channels || obtained.format != desired.format) {
+        stopMicrophoneMonitor(tr("Microphone preview unavailable: the microphone does not support 48 kHz mono 16-bit capture."));
+        return false;
+    }
+
+    m_PendingMicrophonePeak.store(0, std::memory_order_release);
+    if (fellBackToDefault) {
+        setMicrophoneMonitorStatus(tr("The selected microphone was not found. The stream would use the system default microphone, shown below."));
+    }
+    else if (selectedDevice == nullptr) {
+        setMicrophoneMonitorStatus(tr("Showing the system default microphone."));
+    }
+    else {
+        setMicrophoneMonitorStatus(tr("Showing the selected microphone."));
+    }
+
+    m_MicrophoneMonitorTimer->start();
+    SDL_PauseAudioDevice(m_MicrophoneMonitorDeviceId, 0);
+    return true;
+}
+
+void StreamingPreferences::stopMicrophoneMonitor(const QString& status)
+{
+    m_MicrophoneMonitorTimer->stop();
+
+    if (m_MicrophoneMonitorDeviceId != 0) {
+        // Closing waits for any in-flight audio callback to finish
+        SDL_CloseAudioDevice(m_MicrophoneMonitorDeviceId);
+        m_MicrophoneMonitorDeviceId = 0;
+    }
+
+    if (m_MicrophoneMonitorOwnsSdlAudio) {
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        m_MicrophoneMonitorOwnsSdlAudio = false;
+    }
+
+    m_PendingMicrophonePeak.store(0, std::memory_order_release);
+    if (m_MicrophoneMonitorLevel != 0.0) {
+        m_MicrophoneMonitorLevel = 0.0;
+        emit microphoneMonitorLevelChanged();
+    }
+    if (m_MicrophoneMonitorSignalDetected) {
+        m_MicrophoneMonitorSignalDetected = false;
+        emit microphoneMonitorSignalDetectedChanged();
+    }
+    if (!status.isNull()) {
+        setMicrophoneMonitorStatus(status);
+    }
+}
+
+void StreamingPreferences::processMicrophoneMonitorData(const Uint8* stream, int len)
+{
+    if (stream == nullptr || len <= 0) {
+        return;
+    }
+
+    const auto* samples = reinterpret_cast<const Sint16*>(stream);
+    const int sampleCount = len / (int)sizeof(Sint16);
+    int peak = 0;
+    for (int i = 0; i < sampleCount; ++i) {
+        const int sample = samples[i] < 0 ? -(int)samples[i] : (int)samples[i];
+        if (sample > peak) {
+            peak = sample;
+        }
+    }
+
+    // Keep the highest peak seen since the UI timer last consumed it
+    int currentPeak = m_PendingMicrophonePeak.load(std::memory_order_acquire);
+    while (peak > currentPeak &&
+           !m_PendingMicrophonePeak.compare_exchange_weak(currentPeak, peak, std::memory_order_release, std::memory_order_acquire)) {
+    }
+}
+
+void StreamingPreferences::updateMicrophoneMonitorState()
+{
+    const int peak = m_PendingMicrophonePeak.exchange(0, std::memory_order_acq_rel);
+    const double instantaneousLevel = qBound(0.0, peak / 32767.0, 1.0);
+
+    // Fast attack, smooth decay so speech reads as a steady bar
+    const double nextLevel = qMax(instantaneousLevel, m_MicrophoneMonitorLevel * 0.72);
+    if (!qFuzzyCompare(nextLevel + 1.0, m_MicrophoneMonitorLevel + 1.0)) {
+        m_MicrophoneMonitorLevel = nextLevel;
+        emit microphoneMonitorLevelChanged();
+    }
+
+    const bool signalDetected = nextLevel >= 0.02;
+    if (signalDetected != m_MicrophoneMonitorSignalDetected) {
+        m_MicrophoneMonitorSignalDetected = signalDetected;
+        emit microphoneMonitorSignalDetectedChanged();
+    }
+}
+
+void StreamingPreferences::setMicrophoneMonitorStatus(const QString& status)
+{
+    if (m_MicrophoneMonitorStatus != status) {
+        m_MicrophoneMonitorStatus = status;
+        emit microphoneMonitorStatusChanged();
     }
 }

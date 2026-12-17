@@ -3,6 +3,8 @@
 #include <QSemaphore>
 #include <QWindow>
 
+#include <atomic>
+
 #include <Limelight.h>
 #include <opus_multistream.h>
 #include "settings/streamingpreferences.h"
@@ -148,6 +150,9 @@ public:
 
     void setShouldExitAfterQuit();
 
+    // Thread-safe: queues a microphone mute toggle onto the session's event loop.
+    void requestMicrophoneMuteToggle();
+
 signals:
     void stageStarting(QString stage);
 
@@ -203,6 +208,9 @@ private:
     bool initializeMicrophoneCapture();
 
     void destroyMicrophoneCapture();
+
+    // Must run on the session's event loop thread
+    void toggleMicrophoneMute();
 
     void updateOptimalWindowDisplayMode();
 
@@ -321,6 +329,7 @@ private:
     ClipboardManager* m_ClipboardManager;
     MicrophoneCapture* m_MicrophoneCapture;
     bool m_MicrophoneEnabled;
+    std::atomic_bool m_MicrophoneMuted; // also read by the overlay timer thread
 
     static CONNECTION_LISTENER_CALLBACKS k_ConnCallbacks;
     static Session* s_ActiveSession;

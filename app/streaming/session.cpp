@@ -45,6 +45,7 @@
 #define SDL_CODE_GAMECONTROLLER_SET_MOTION_EVENT_STATE 103
 #define SDL_CODE_GAMECONTROLLER_SET_CONTROLLER_LED 104
 #define SDL_CODE_GAMECONTROLLER_SET_ADAPTIVE_TRIGGERS 105
+#define SDL_CODE_TOGGLE_MICROPHONE_MUTE 106
 
 #include <openssl/rand.h>
 
@@ -623,7 +624,8 @@ Session::Session(NvComputer* computer, NvApp& app, StreamingPreferences *prefere
     m_ServerCommandManager(new ServerCommandManager()),
     m_ClipboardManager(ClipboardManager::instance()),
     m_MicrophoneCapture(nullptr),
-    m_MicrophoneEnabled(false)
+    m_MicrophoneEnabled(false),
+    m_MicrophoneMuted(false)
 {
 }
 
@@ -1887,6 +1889,7 @@ bool Session::initializeMicrophoneCapture()
 
     m_MicrophoneCapture = new MicrophoneCapture(this);
     m_MicrophoneCapture->setEnabled(m_Preferences->enableMicrophone);
+    m_MicrophoneCapture->setMuted(m_MicrophoneMuted.load());
     const std::string microphoneDeviceName = m_Preferences->microphoneDevice.toStdString();
     if (!m_MicrophoneCapture->initialize(microphoneDeviceName)) {
         delete m_MicrophoneCapture;
@@ -1908,6 +1911,48 @@ void Session::destroyMicrophoneCapture()
     }
 
     m_MicrophoneEnabled = false;
+}
+
+void Session::requestMicrophoneMuteToggle()
+{
+    SDL_Event event;
+    event.type = SDL_USEREVENT;
+    event.user.code = SDL_CODE_TOGGLE_MICROPHONE_MUTE;
+    SDL_PushEvent(&event);
+}
+
+void Session::toggleMicrophoneMute()
+{
+    if (m_MicrophoneCapture == nullptr) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "Ignoring microphone mute toggle: no microphone is being streamed");
+        m_OverlayManager.updateOverlayText(Overlay::OverlayServerCommands,
+                                           "Microphone is not being streamed");
+        m_OverlayManager.setOverlayState(Overlay::OverlayServerCommands, true);
+        SDL_AddTimer(2000, [](Uint32, void*) -> Uint32 {
+            // Only hide the notice if the mute indicator didn't replace it meanwhile
+            Session* session = Session::get();
+            if (session != nullptr && !session->m_MicrophoneMuted.load()) {
+                session->m_OverlayManager.setOverlayState(Overlay::OverlayServerCommands, false);
+            }
+            return 0;
+        }, nullptr);
+        return;
+    }
+
+    const bool muted = !m_MicrophoneMuted.load();
+    m_MicrophoneMuted.store(muted);
+    m_MicrophoneCapture->setMuted(muted);
+
+    // Keep a visible indicator for as long as the microphone is muted
+    if (muted) {
+        m_OverlayManager.updateOverlayText(Overlay::OverlayServerCommands,
+                                           "Microphone muted (Ctrl+Alt+Shift+K to unmute)");
+        m_OverlayManager.setOverlayState(Overlay::OverlayServerCommands, true);
+    }
+    else {
+        m_OverlayManager.setOverlayState(Overlay::OverlayServerCommands, false);
+    }
 }
 
 void Session::exec(QWindow* qtWindow)
@@ -2294,6 +2339,9 @@ void Session::execInternal()
             case SDL_CODE_GAMECONTROLLER_SET_ADAPTIVE_TRIGGERS:
                 m_InputHandler->setAdaptiveTriggers((uint16_t)(uintptr_t)event.user.data1,
                                                     (DualSenseOutputReport *)event.user.data2);
+                break;
+            case SDL_CODE_TOGGLE_MICROPHONE_MUTE:
+                toggleMicrophoneMute();
                 break;
             default:
                 SDL_assert(false);

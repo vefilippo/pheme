@@ -151,6 +151,11 @@ void QuickMenuManager::executeAction(const QString &action)
         fetchClipboard();
     } else if (action == "toggle_stats") {
         toggleStats();
+    } else if (action == "toggle_microphone") {
+        // The Quick Menu runs on the Qt thread; the session applies the toggle on its own event loop
+        if (Session::get()) {
+            Session::get()->requestMicrophoneMuteToggle();
+        }
     } else if (action == "toggle_mouse") {
         toggleMouseCapture();
     } else if (action == "toggle_keyboard") {

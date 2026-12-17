@@ -251,6 +251,12 @@ Rectangle {
             description: qsTr("Show/hide performance statistics")
         }
         ListElement {
+            text: qsTr("Toggle Microphone Mute")
+            icon: "🎤"
+            action: "toggle_microphone"
+            description: qsTr("Mute/unmute your microphone on the host (Ctrl+Alt+Shift+K)")
+        }
+        ListElement {
             text: qsTr("Toggle Mouse Capture")
             icon: "🖱"
             action: "toggle_mouse"
@@ -352,6 +358,9 @@ Rectangle {
                 break
             case "toggle_stats":
                 message = "Toggling performance stats..."
+                break
+            case "toggle_microphone":
+                message = "Toggling microphone mute..."
                 break
             case "toggle_mouse":
                 message = "Toggling mouse capture..."

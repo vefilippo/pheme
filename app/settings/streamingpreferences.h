@@ -3,6 +3,11 @@
 #include <QObject>
 #include <QRect>
 #include <QQmlEngine>
+#include <QTimer>
+
+#include <atomic>
+
+#include <SDL.h>
 
 class StreamingPreferences : public QObject
 {
@@ -169,6 +174,17 @@ public:
     Q_INVOKABLE void refreshMicrophoneDevices();
     QStringList microphoneDevices() const;
 
+    // Live input level of the selected microphone, for the settings page preview.
+    // The preview opens its own capture device; it only runs while the settings page is active.
+    Q_PROPERTY(double microphoneMonitorLevel READ microphoneMonitorLevel NOTIFY microphoneMonitorLevelChanged)
+    Q_PROPERTY(QString microphoneMonitorStatus READ microphoneMonitorStatus NOTIFY microphoneMonitorStatusChanged)
+    Q_PROPERTY(bool microphoneMonitorSignalDetected READ microphoneMonitorSignalDetected NOTIFY microphoneMonitorSignalDetectedChanged)
+    Q_INVOKABLE void setMicrophoneMonitorActive(bool active);
+    Q_INVOKABLE void refreshMicrophoneMonitor();
+    double microphoneMonitorLevel() const;
+    QString microphoneMonitorStatus() const;
+    bool microphoneMonitorSignalDetected() const;
+
     Q_INVOKABLE bool retranslate();
 
     // Directly accessible members for preferences
@@ -268,13 +284,32 @@ signals:
     void enableMicrophoneChanged();
     void microphoneDeviceChanged();
     void microphoneDevicesChanged();
+    void microphoneMonitorLevelChanged();
+    void microphoneMonitorStatusChanged();
+    void microphoneMonitorSignalDetectedChanged();
 
 private:
     explicit StreamingPreferences(QQmlEngine *qmlEngine);
 
     QString getSuffixFromLanguage(Language lang);
 
+    static void microphoneMonitorCallback(void* userdata, Uint8* stream, int len);
+    bool startMicrophoneMonitor();
+    void stopMicrophoneMonitor(const QString& status = QString());
+    void processMicrophoneMonitorData(const Uint8* stream, int len);
+    void updateMicrophoneMonitorState();
+    void setMicrophoneMonitorStatus(const QString& status);
+
     QQmlEngine* m_QmlEngine;
     QStringList m_MicrophoneDevices;
+
+    SDL_AudioDeviceID m_MicrophoneMonitorDeviceId;
+    QTimer* m_MicrophoneMonitorTimer;
+    std::atomic_int m_PendingMicrophonePeak;
+    double m_MicrophoneMonitorLevel;
+    QString m_MicrophoneMonitorStatus;
+    bool m_MicrophoneMonitorActive;
+    bool m_MicrophoneMonitorSignalDetected;
+    bool m_MicrophoneMonitorOwnsSdlAudio;
 };
 

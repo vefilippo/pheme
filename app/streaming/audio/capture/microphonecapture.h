@@ -28,6 +28,11 @@ public:
     bool isEnabled() const;
     bool isStreaming() const;
 
+    // While muted the capture keeps running and sends silence, so the host's
+    // playout stays continuous and unmuting takes effect immediately.
+    void setMuted(bool muted);
+    bool isMuted() const;
+
 private:
     static void audioCallback(void* userdata, Uint8* stream, int len);
     void handleAudioData(const Uint8* stream, int len);
@@ -41,6 +46,7 @@ private:
     std::array<unsigned char, 1400> m_EncodedPacket;
     std::atomic_bool m_Streaming;
     std::atomic_bool m_StopEncoderThread;
+    std::atomic_bool m_Muted;
     bool m_Initialized;
     bool m_SdlAudioInitialized;
     bool m_Enabled;

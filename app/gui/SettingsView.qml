@@ -76,6 +76,9 @@ Flickable {
         // It is required to shift focus between controls on the settings page.
         SdlGamepadKeyNavigation.setUiNavMode(true)
 
+        // Show the live microphone level while the settings page is open
+        StreamingPreferences.setMicrophoneMonitorActive(true)
+
         // Highlight the first item if a gamepad is connected
         if (SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
             resolutionComboBox.forceActiveFocus(Qt.TabFocus)
@@ -85,6 +88,9 @@ Flickable {
     StackView.onDeactivating: {
         SdlGamepadKeyNavigation.setUiNavMode(false)
 
+        // Release the microphone before a stream can start and open it
+        StreamingPreferences.setMicrophoneMonitorActive(false)
+
         // Save the prefs so the Session can observe the changes
         StreamingPreferences.save()
     }
@@ -92,6 +98,7 @@ Flickable {
     Component.onDestruction: {
         // Also save preferences on destruction, since we won't get a
         // deactivating callback if the user just closes Moonlight
+        StreamingPreferences.setMicrophoneMonitorActive(false)
         StreamingPreferences.save()
     }
 
@@ -1108,12 +1115,13 @@ Flickable {
                     checked: StreamingPreferences.enableMicrophone
                     onCheckedChanged: {
                         StreamingPreferences.enableMicrophone = checked
+                        StreamingPreferences.refreshMicrophoneMonitor()
                     }
 
                     ToolTip.delay: 1000
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Streams your microphone audio to the host PC when the host supports microphone passthrough.")
+                    ToolTip.text: qsTr("Streams your microphone audio to the host PC when the host supports microphone passthrough. Press Ctrl+Alt+Shift+K during a stream to mute or unmute it.")
                 }
 
                 AutoResizingComboBox {
@@ -1146,13 +1154,19 @@ Flickable {
                         else {
                             StreamingPreferences.microphoneDevice = StreamingPreferences.microphoneDevices[currentIndex - 1]
                         }
+                        StreamingPreferences.refreshMicrophoneMonitor()
                     }
+
+                    // When the device list changes, the model binding is re-evaluated and the
+                    // ComboBox resets its index. Re-sync after that has happened, otherwise the
+                    // box can show "Default system microphone" while another device is saved.
+                    onModelChanged: Qt.callLater(syncSelection)
 
                     Connections {
                         target: StreamingPreferences
 
                         function onMicrophoneDevicesChanged() {
-                            microphoneDeviceComboBox.syncSelection()
+                            Qt.callLater(microphoneDeviceComboBox.syncSelection)
                         }
                     }
 
@@ -1160,6 +1174,48 @@ Flickable {
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Choose which local microphone Artemis captures. Leave this on the default option to follow your system input device.")
+                }
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Microphone input level")
+                    font.pointSize: 12
+                    wrapMode: Text.Wrap
+                    enabled: enableMicrophoneCheck.checked
+                }
+
+                Rectangle {
+                    id: microphoneLevelTrack
+                    width: parent.width
+                    height: 14
+                    radius: height / 2
+                    color: "#202733"
+                    border.width: 1
+                    border.color: StreamingPreferences.microphoneMonitorSignalDetected ? "#45c486" : "#3d4857"
+                    opacity: enableMicrophoneCheck.checked ? 1.0 : 0.4
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(parent.height, parent.width * StreamingPreferences.microphoneMonitorLevel)
+                        height: parent.height
+                        radius: parent.radius
+                        visible: StreamingPreferences.microphoneMonitorLevel > 0.001
+                        color: StreamingPreferences.microphoneMonitorSignalDetected ? "#45c486" : "#5f6f86"
+                    }
+                }
+
+                Label {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    font.pointSize: 10
+                    enabled: enableMicrophoneCheck.checked
+                    text: StreamingPreferences.microphoneMonitorStatus +
+                          (enableMicrophoneCheck.checked && StreamingPreferences.microphoneMonitorStatus !== "" ?
+                               "\n" + (StreamingPreferences.microphoneMonitorSignalDetected ?
+                                           qsTr("Sound detected.") :
+                                           qsTr("No sound detected yet. Speak to test the microphone.")) :
+                               "")
                 }
             }
         }
