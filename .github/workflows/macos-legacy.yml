@@ -1,0 +1,65 @@
+name: macOS Legacy Build (10.13+, Intel)
+
+# Pheme for older Intel Macs such as the MacBook Air 2010, whose last
+# supported macOS is 10.13 High Sierra. Separate from dev-build.yml because
+# it needs Qt 5.15 and dependencies compiled for 10.13.
+
+on:
+  push:
+    branches:
+      - publish
+      - macos-legacy
+      - 'feat/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Pheme for macOS 10.13 (x86_64)
+    runs-on: macos-15-intel
+    env:
+      DEPS_PREFIX: ${{ github.workspace }}/../pheme-deps-10.13
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Version
+      id: version
+      run: |
+        BASE=$(cat app/version.txt | tr -d '[:space:]')
+        echo "version=${BASE}-legacy.${GITHUB_RUN_NUMBER}" >> $GITHUB_OUTPUT
+
+    - name: Build tools
+      run: brew install nasm pkg-config cmake || true
+
+    - name: Cache dependencies
+      id: deps-cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.DEPS_PREFIX }}
+        key: macos-legacy-deps-${{ hashFiles('scripts/macos-legacy/build-deps.sh') }}
+
+    - name: Build dependencies for macOS 10.13
+      if: steps.deps-cache.outputs.cache-hit != 'true'
+      run: bash scripts/macos-legacy/build-deps.sh "$DEPS_PREFIX"
+
+    - name: Install Qt 5.15
+      uses: jurplel/install-qt-action@v4
+      with:
+        version: '5.15.2'
+        host: mac
+        target: desktop
+        arch: clang_64
+        cache: true
+
+    - name: Build Pheme.app and DMG
+      run: bash scripts/macos-legacy/build-app.sh "$DEPS_PREFIX" "$QT_ROOT_DIR" "${{ steps.version.outputs.version }}"
+
+    - name: Upload DMG
+      uses: actions/upload-artifact@v4
+      with:
+        name: pheme-macos-10.13-x86_64-${{ steps.version.outputs.version }}
+        path: build/installer-macos-legacy/*.dmg
+        if-no-files-found: error
