@@ -49,7 +49,7 @@ cmake_build() { # extra cmake args...
 echo "::group::OpenSSL $OPENSSL_VER"
 fetch "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VER/openssl-$OPENSSL_VER.tar.gz" "openssl-$OPENSSL_VER"
 # Static: linked into the app, nothing extra to bundle
-./Configure darwin64-x86_64-cc no-shared no-tests no-docs --prefix="$PREFIX" --libdir=lib \
+./Configure darwin64-x86_64-cc no-shared no-tests --prefix="$PREFIX" --libdir=lib \
     -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET
 make -j "$JOBS"
 make install_sw
