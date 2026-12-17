@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>Artemis</string>
+	<string>Pheme</string>
 	<key>CFBundleGetInfoString</key>
 	<string>Stream games and other applications from another PC</string>
 	<key>CFBundleIconFile</key>
-	<string>artemis</string>
+	<string>pheme</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.artemis_desktop.Artemis</string>
+	<string>io.github.vefilippo.Pheme</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>CFBundlePackageType</key>
@@ -37,14 +37,14 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Artemis uses the local network to connect to your gaming PC for streaming.</string>
+	<string>Pheme uses the local network to connect to your gaming PC for streaming.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Artemis streams your microphone to your gaming PC during a session.</string>
+	<string>Pheme streams your microphone to your gaming PC during a session.</string>
 	<key>CFBundleVersion</key>
 	<string>0.5.6</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.5.6</string>
 	<key>CFBundleDisplayName</key>
-	<string>Artemis</string>
+	<string>Pheme</string>
 </dict>
 </plist>

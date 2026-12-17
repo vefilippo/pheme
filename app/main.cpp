@@ -12,6 +12,10 @@
 #include <QElapsedTimer>
 #include <QTemporaryFile>
 #include <QRegularExpression>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QDir>
+#include <QFile>
 
 // Don't let SDL hook our main function, since Qt is already
 // doing the same thing. This needs to be before any headers
@@ -307,6 +311,53 @@ LONG WINAPI UnhandledExceptionHandler(struct _EXCEPTION_POINTERS *ExceptionInfo)
 
 #endif
 
+// Pheme was Artemis Qt; its settings (paired hosts, client identity, preferences)
+// live under the Artemis names. Copy them once into the empty Pheme settings.
+static void migrateArtemisSettings()
+{
+    QSettings newSettings;
+    if (!newSettings.allKeys().isEmpty()) {
+        return;
+    }
+
+#ifdef Q_OS_DARWIN
+    // On macOS the native store is named after the organization domain
+    const QString oldOrganization = QSettings::defaultFormat() == QSettings::NativeFormat ?
+                                        QStringLiteral("artemisdesktop.com") :
+                                        QStringLiteral("Artemis Desktop Project");
+#else
+    const QString oldOrganization = QStringLiteral("Artemis Desktop Project");
+#endif
+    QSettings oldSettings(QSettings::defaultFormat(), QSettings::UserScope,
+                          oldOrganization, QStringLiteral("Artemis"));
+    const QStringList keys = oldSettings.allKeys();
+    for (const QString& key : keys) {
+        newSettings.setValue(key, oldSettings.value(key));
+    }
+    newSettings.sync();
+
+    // The Artemis feature settings are a separate ini file in the config directory
+    const QString newConfigDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    QCoreApplication::setOrganizationName("Artemis Desktop Project");
+    QCoreApplication::setOrganizationDomain("artemisdesktop.com");
+    QCoreApplication::setApplicationName("Artemis");
+    const QString oldConfigDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    QCoreApplication::setOrganizationName("Pheme");
+    QCoreApplication::setOrganizationDomain("vefilippo.github.io");
+    QCoreApplication::setApplicationName("Pheme");
+
+    const QString oldIni = oldConfigDir + "/artemis-settings.ini";
+    const QString newIni = newConfigDir + "/artemis-settings.ini";
+    if (QFile::exists(oldIni) && !QFile::exists(newIni)) {
+        QDir().mkpath(newConfigDir);
+        QFile::copy(oldIni, newIni);
+    }
+
+    if (!keys.isEmpty()) {
+        qInfo() << "Imported" << keys.size() << "settings from Artemis";
+    }
+}
+
 int main(int argc, char *argv[])
 {
     SDL_SetMainReady();
@@ -317,9 +368,9 @@ int main(int argc, char *argv[])
     // Set these here to allow us to use the default QSettings constructor.
     // These also ensure that our cache directory is named correctly. As such,
     // it is critical that these be called before Path::initialize().
-    QCoreApplication::setOrganizationName("Artemis Desktop Project");
-    QCoreApplication::setOrganizationDomain("artemisdesktop.com");
-    QCoreApplication::setApplicationName("Artemis");
+    QCoreApplication::setOrganizationName("Pheme");
+    QCoreApplication::setOrganizationDomain("vefilippo.github.io");
+    QCoreApplication::setApplicationName("Pheme");
 
     if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
@@ -333,6 +384,9 @@ int main(int argc, char *argv[])
         // Initialize paths for standard installation
         Path::initialize(false);
     }
+
+    // Bring over paired hosts and settings from an Artemis install on first run
+    migrateArtemisSettings();
 
     // Override the default QML cache directory with the one we chose
     if (qEnvironmentVariableIsEmpty("QML_DISK_CACHE_PATH")) {
@@ -353,7 +407,7 @@ int main(int argc, char *argv[])
     if (IS_UNSPECIFIED_HANDLE(oldConErr))
 #endif
     {
-        s_LoggerFile = new QFile(tempDir.filePath(QString("Artemis-%1.log").arg(QDateTime::currentSecsSinceEpoch())));
+        s_LoggerFile = new QFile(tempDir.filePath(QString("Pheme-%1.log").arg(QDateTime::currentSecsSinceEpoch())));
         if (s_LoggerFile->open(QIODevice::WriteOnly | QIODevice::Text)) {
             QTextStream(stderr) << "Redirecting log output to " << s_LoggerFile->fileName() << Qt::endl;
             s_LoggerStream.setDevice(s_LoggerFile);
@@ -386,7 +440,7 @@ int main(int argc, char *argv[])
 
 #ifdef LOG_TO_FILE
     // Prune the oldest existing logs if there are more than 10
-    QStringList existingLogNames = tempDir.entryList(QStringList("Artemis-*.log"), QDir::NoFilter, QDir::SortFlag::Time);
+    QStringList existingLogNames = tempDir.entryList(QStringList("Pheme-*.log"), QDir::NoFilter, QDir::SortFlag::Time);
     for (int i = 10; i < existingLogNames.size(); i++) {
         qInfo() << "Removing old log file:" << existingLogNames.at(i);
         QFile(tempDir.filePath(existingLogNames.at(i))).remove();
@@ -693,7 +747,7 @@ int main(int argc, char *argv[])
 #ifndef Q_OS_DARWIN
     // Set the window icon except on macOS where we want to keep the
     // modified macOS 11 style rounded corner icon.
-    app.setWindowIcon(QIcon(":/res/artemis.svg"));
+    app.setWindowIcon(QIcon(":/res/pheme.svg"));
 #endif
 
     // This is necessary to show our icon correctly on Wayland

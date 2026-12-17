@@ -526,12 +526,12 @@ jobs:
       run: |
         # Find and set up Qt ARM64 environment
         echo "Setting up Qt ARM64 environment..."
-        $qtArm64Path = "D:\a\artemis\Qt\6.8.3\msvc2022_arm64"
+        $qtArm64Path = "D:\a\pheme\Qt\6.8.3\msvc2022_arm64"
         
         if (-not (Test-Path $qtArm64Path)) {
           echo "ERROR: Qt ARM64 not found at expected path: $qtArm64Path"
           echo "Available Qt installations:"
-          Get-ChildItem "D:\a\artemis\Qt\6.8.3" -ErrorAction SilentlyContinue | Select-Object Name
+          Get-ChildItem "D:\a\pheme\Qt\6.8.3" -ErrorAction SilentlyContinue | Select-Object Name
           exit 1
         }
         
@@ -687,7 +687,7 @@ jobs:
         SEMANTIC_VERSION: ${{ needs.setup-version.outputs.version }}
       run: |
         # Set up Qt ARM64 environment
-        $qtArm64Path = "D:\a\artemis\Qt\6.8.3\msvc2022_arm64"
+        $qtArm64Path = "D:\a\pheme\Qt\6.8.3\msvc2022_arm64"
         $env:Qt6_DIR = $qtArm64Path
         $env:PATH = "$qtArm64Path\bin;$env:PATH"
         
@@ -906,7 +906,7 @@ jobs:
         echo "$VERSION" > app/version.txt
         
         # Run DMG generation with error handling
-        DMG_OUTPUT="Artemis-${VERSION}.dmg"
+        DMG_OUTPUT="Pheme-${VERSION}.dmg"
         if ! ./scripts/generate-dmg.sh Release "$VERSION"; then
           echo "DMG generation failed, checking for common issues..."
           
@@ -922,52 +922,52 @@ jobs:
           
           if [ -d "build/build-Release" ]; then
             # Use create-dmg directly with correct argument order
-            echo "Found Artemis.app at app/Artemis.app"
+            echo "Found Pheme.app at app/Pheme.app"
             mkdir -p build/installer-Release
             # Simple approach using hdiutil which is more reliable
-            if [ -d "app/Artemis.app" ]; then
+            if [ -d "app/Pheme.app" ]; then
               echo "Creating DMG with hdiutil..."
-              hdiutil create -srcfolder app/Artemis.app -volname "Artemis" "build/installer-Release/Artemis-${VERSION}.dmg" || {
+              hdiutil create -srcfolder app/Pheme.app -volname "Pheme" "build/installer-Release/Pheme-${VERSION}.dmg" || {
                 echo "hdiutil failed, trying create-dmg with minimal options..."
                 create-dmg \
-                  --volname "Artemis" \
+                  --volname "Pheme" \
                   --no-internet-enable \
                   --app-drop-link 350 185 \
-                  "build/installer-Release/Artemis-${VERSION}.dmg" \
+                  "build/installer-Release/Pheme-${VERSION}.dmg" \
                   "app/" || exit 1
               }
             else
-              echo "Error: No Artemis.app found in app/ directory"
+              echo "Error: No Pheme.app found in app/ directory"
               exit 1
             fi
             cd build/build-Release
             # Look for the app bundle in the most likely locations
-            if [ -d "app/Artemis.app" ]; then
-              echo "Found Artemis.app at app/Artemis.app"
+            if [ -d "app/Pheme.app" ]; then
+              echo "Found Pheme.app at app/Pheme.app"
               # Create a simple DMG manually with proper filename
               mkdir -p ../installer-Release
-              create-dmg --volname "Artemis-$VERSION" \
+              create-dmg --volname "Pheme-$VERSION" \
                 --icon-size 80 \
-                --icon "app/Artemis.app" 200 190 \
-                --hide-extension "app/Artemis.app" \
+                --icon "app/Pheme.app" 200 190 \
+                --hide-extension "app/Pheme.app" \
                 --app-drop-link 400 185 \
-                "../installer-Release/Artemis-$VERSION.dmg" \
-                "app/Artemis.app"
+                "../installer-Release/Pheme-$VERSION.dmg" \
+                "app/Pheme.app"
               cd ../..
-            elif [ -d "Artemis.app" ]; then
-              echo "Found Artemis.app at root level"
+            elif [ -d "Pheme.app" ]; then
+              echo "Found Pheme.app at root level"
               # Create a simple DMG manually with proper filename
               mkdir -p ../installer-Release
-              create-dmg --volname "Artemis-$VERSION" \
+              create-dmg --volname "Pheme-$VERSION" \
                 --icon-size 80 \
-                --icon "Artemis.app" 200 190 \
-                --hide-extension "Artemis.app" \
+                --icon "Pheme.app" 200 190 \
+                --hide-extension "Pheme.app" \
                 --app-drop-link 400 185 \
-                "../installer-Release/Artemis-$VERSION.dmg" \
-                "Artemis.app"
+                "../installer-Release/Pheme-$VERSION.dmg" \
+                "Pheme.app"
               cd ../..
             else
-              echo "ERROR: Artemis.app not found in build/build-Release"
+              echo "ERROR: Pheme.app not found in build/build-Release"
               echo "Available directories in build/build-Release:"
               find . -name "*.app" -type d | head -10
               exit 1
@@ -982,7 +982,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: artemis-macos-universal-${{ needs.setup-version.outputs.version }}
-        path: build/installer-Release/Artemis-${{ needs.setup-version.outputs.version }}.dmg
+        path: build/installer-Release/Pheme-${{ needs.setup-version.outputs.version }}.dmg
         retention-days: 30
 
   build-linux-dev:
@@ -1052,12 +1052,12 @@ jobs:
         mkdir -p linux-package/bin
         
         # Copy the main binary
-        cp app/artemis linux-package/bin/
+        cp app/pheme linux-package/bin/
         
         # Bundle critical shared libraries that may not be available on all systems
         # Include SDL2 main library and SDL2_ttf which are commonly missing
         echo "Bundling SDL2 libraries..."
-        ldd app/artemis | grep -E "(libSDL2-2\.0|libSDL2_ttf|libopus|libssl)" | while read -r line; do
+        ldd app/pheme | grep -E "(libSDL2-2\.0|libSDL2_ttf|libopus|libssl)" | while read -r line; do
           lib_path=$(echo "$line" | grep -o '/[^[:space:]]*')
           if [ -n "$lib_path" ] && [ -f "$lib_path" ]; then
             lib_name=$(basename "$lib_path")
@@ -1093,7 +1093,7 @@ jobs:
         
         # Set library path and execute binary
         export LD_LIBRARY_PATH="$SCRIPT_DIR/lib:$LD_LIBRARY_PATH"
-        exec "$SCRIPT_DIR/bin/artemis" "$@"
+        exec "$SCRIPT_DIR/bin/pheme" "$@"
         EOF
         chmod +x linux-package/artemis
         
@@ -1133,7 +1133,7 @@ jobs:
         chmod +x linux-package/install.sh
         
         # Copy library info for debugging
-        ldd app/artemis > linux-package/library_dependencies.txt || echo "ldd failed" > linux-package/library_dependencies.txt
+        ldd app/pheme > linux-package/library_dependencies.txt || echo "ldd failed" > linux-package/library_dependencies.txt
         
         echo "=== Linux package contents ==="
         ls -la linux-package/
@@ -1407,14 +1407,14 @@ jobs:
         mkdir -p build/build-release/usr/share/icons/hicolor/scalable/apps
         
         # Copy the binary
-        cp app/artemis build/build-release/usr/bin/
+        cp app/pheme build/build-release/usr/bin/
         
         # Copy existing Artemis icons
-        if [ -f "app/artemis.png" ]; then
-          cp app/artemis.png build/build-release/usr/share/icons/hicolor/256x256/apps/artemis.png
+        if [ -f "app/pheme.png" ]; then
+          cp app/pheme.png build/build-release/usr/share/icons/hicolor/256x256/apps/artemis.png
         fi
-        if [ -f "app/res/artemis.svg" ]; then
-          cp app/res/artemis.svg build/build-release/usr/share/icons/hicolor/scalable/apps/artemis.svg
+        if [ -f "app/res/pheme.svg" ]; then
+          cp app/res/pheme.svg build/build-release/usr/share/icons/hicolor/scalable/apps/artemis.svg
         fi
         
         # Create a desktop file
@@ -1423,7 +1423,7 @@ jobs:
         Type=Application
         Name=Artemis Desktop
         Comment=Game streaming client for NVIDIA GameStream and Sunshine
-        Exec=artemis
+        Exec=pheme
         Icon=artemis
         Categories=Game;Network;
         Keywords=gaming;streaming;nvidia;gamestream;sunshine;
@@ -1444,7 +1444,7 @@ jobs:
         echo "=== Preparing AppDir with linuxdeployqt ==="
         linuxdeployqt usr/share/applications/artemis.desktop -unsupported-allow-new-glibc -verbose=2 2>&1 | tee linuxdeployqt.log
         
-        if [ ! -d "usr" ] || [ ! -f "usr/bin/artemis" ]; then
+        if [ ! -d "usr" ] || [ ! -f "usr/bin/pheme" ]; then
           echo "ERROR: AppDir not prepared correctly"
           exit 1
         fi
@@ -1455,7 +1455,7 @@ jobs:
         HERE="$(dirname "$(readlink -f "${0}")")"
         export LD_LIBRARY_PATH="${HERE}/usr/lib:${HERE}/lib:${LD_LIBRARY_PATH}"
         export QT_PLUGIN_PATH="${HERE}/usr/lib/qt6/plugins:${QT_PLUGIN_PATH}"
-        exec "${HERE}/usr/bin/artemis" "$@"
+        exec "${HERE}/usr/bin/pheme" "$@"
         APPRUN_EOF
         chmod +x AppRun
         
@@ -1692,7 +1692,7 @@ jobs:
               - rm -f app/test_*.cpp || true
               - qmake6 artemis.pro CONFIG+=release "QMAKE_CXXFLAGS+=-fPIC"
               - make -j$(nproc)
-              - install -Dm755 app/artemis /app/bin/artemis-dev
+              - install -Dm755 app/pheme /app/bin/artemis-dev
             sources:
               - type: dir
                 path: .
@@ -1710,11 +1710,11 @@ jobs:
                 EOD
               # Copy icon files if they exist
               - |
-                if [ -f app/artemis.png ]; then
-                  install -Dm644 app/artemis.png /app/share/icons/hicolor/256x256/apps/com.artemisdesktop.ArtemisDesktopDev.png
+                if [ -f app/pheme.png ]; then
+                  install -Dm644 app/pheme.png /app/share/icons/hicolor/256x256/apps/com.artemisdesktop.ArtemisDesktopDev.png
                 fi
-                if [ -f app/res/artemis.svg ]; then
-                  install -Dm644 app/res/artemis.svg /app/share/icons/hicolor/scalable/apps/com.artemisdesktop.ArtemisDesktopDev.svg
+                if [ -f app/res/pheme.svg ]; then
+                  install -Dm644 app/res/pheme.svg /app/share/icons/hicolor/scalable/apps/com.artemisdesktop.ArtemisDesktopDev.svg
                 fi
         EOF
     
@@ -1779,15 +1779,15 @@ jobs:
     - name: Verify ARM64 binary
       run: |
         echo "Verifying ARM64 binary:"
-        file app/artemis
-        readelf -h app/artemis | grep Machine || true
+        file app/pheme
+        readelf -h app/pheme | grep Machine || true
 
     - name: Create installation package
       env:
         SEMANTIC_VERSION: ${{ needs.setup-version.outputs.version }}
       run: |
         mkdir -p artemis-package
-        cp app/artemis artemis-package/
+        cp app/pheme artemis-package/
         
         # Create simple install script
         cat > artemis-package/install.sh << 'EOF'

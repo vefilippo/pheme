@@ -43,9 +43,9 @@ void AutoUpdateChecker::start()
     QT_WARNING_POP
 #endif
 
-    // Point to Artemis GitHub releases (all releases including prereleases)
+    // Point to Pheme GitHub releases (all releases including prereleases)
     // Using /releases instead of /releases/latest because we only have prereleases
-    QUrl url("https://api.github.com/repos/wjbeckett/artemis/releases");
+    QUrl url("https://api.github.com/repos/vefilippo/pheme/releases");
     QNetworkRequest request(url);
 #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
     request.setAttribute(QNetworkRequest::Http2AllowedAttribute, true);

@@ -18,7 +18,7 @@
           HelpUrl="https://github.com/wjbeckett/artemis/wiki/Setup-Guide"
           UpdateUrl="https://github.com/wjbeckett/artemis/releases"
           DisableModify="yes"
-          IconSourceFile="..\..\app\artemis.ico">
+          IconSourceFile="..\..\app\pheme.ico">
 
     <bal:Condition Message="This version of Artemis requires Windows 10 or later." Condition="VersionNT &gt;= v10.0" />
     <bal:Condition Message="This version of Artemis requires a 64-bit version of Windows." Condition="NativeMachine &lt;&gt; 332" />
@@ -48,11 +48,11 @@
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication ShowVersion="yes"
                                               LicenseFile="license.rtf"
-                                              LogoFile="..\..\app\artemis_wix.png"
+                                              LogoFile="..\..\app\pheme_wix.png"
                                               LaunchTarget="[InstallFolder]\Artemis.exe"
                                               ThemeFile="RtfTheme.xml"
                                               Theme="rtfLicense" />
-      <Payload Name="artemis.ico" SourceFile="..\..\app\artemis.ico" Compressed="yes" />
+      <Payload Name="pheme.ico" SourceFile="..\..\app\pheme.ico" Compressed="yes" />
     </BootstrapperApplication>
 
     <Chain>

@@ -2,10 +2,10 @@ QT += core quick network quickcontrols2 svg
 CONFIG += c++11
 
 unix:!macx {
-    TARGET = artemis
+    TARGET = pheme
 } else {
     # On macOS, this is the name displayed in the global menu bar
-    TARGET = Artemis
+    TARGET = Pheme
 }
 
 include(../globaldefs.pri)
@@ -567,7 +567,7 @@ unix:!macx: {
     desktop.files = deploy/linux/com.artemis_desktop.Artemis.desktop
     desktop.path = $$PREFIX/$$DATADIR/applications/
 
-    icons.files = res/artemis.svg
+    icons.files = res/pheme.svg
     icons.path = $$PREFIX/$$DATADIR/icons/hicolor/scalable/apps/
 
     appstream.files = deploy/linux/com.artemis_desktop.Artemis.appdata.xml
@@ -576,13 +576,13 @@ unix:!macx: {
     INSTALLS += target desktop icons appstream
 }
 win32 {
-    RC_ICONS = artemis.ico
-    QMAKE_TARGET_COMPANY = Artemis Desktop Project
-    QMAKE_TARGET_DESCRIPTION = Artemis Game Streaming Client
-    QMAKE_TARGET_PRODUCT = Artemis
+    RC_ICONS = pheme.ico
+    QMAKE_TARGET_COMPANY = Pheme
+    QMAKE_TARGET_DESCRIPTION = Pheme Game Streaming Client
+    QMAKE_TARGET_PRODUCT = Pheme
 
     CONFIG -= embed_manifest_exe
-    QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Artemis.exe.manifest
+    QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Pheme.exe.manifest
 }
 macx {
     # Create Info.plist in object dir with the correct version string
@@ -591,7 +591,7 @@ macx {
 
     QMAKE_INFO_PLIST = $$OUT_PWD/Info.plist
 
-    APP_BUNDLE_RESOURCES.files = artemis.icns
+    APP_BUNDLE_RESOURCES.files = pheme.icns
     APP_BUNDLE_RESOURCES.path = Contents/Resources
 
     APP_BUNDLE_PLIST.files = $$OUT_PWD/Info.plist

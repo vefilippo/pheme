@@ -19,16 +19,16 @@ Everything else comes from Artemis Qt and Moonlight Qt (see [History](#history))
 
 ## Download
 
-Portable Windows x64 builds are on the [Releases](https://github.com/vefilippo/pheme/releases) page. Unzip the archive and run it; the Visual C++ runtime is included.
+Portable Windows x64 builds are on the [Releases](https://github.com/vefilippo/pheme/releases) page. Unzip the archive and run `Pheme.exe`; the Visual C++ runtime is included.
 
-> Executables and installers are still named *Artemis* until the file rebranding lands.
+**Coming from Artemis?** The first time Pheme starts, it imports your Artemis settings and paired hosts, so you don't need to pair again. Pheme installs alongside Artemis rather than replacing it.
 
 ### macOS
 
 macOS builds come from the GitHub Actions workflow (`.github/workflows/dev-build.yml`, job *macOS Development Build*) and are unsigned. The first time you open the app, right-click it and choose **Open**. If macOS says the app "is damaged", run:
 
 ```bash
-xattr -cr /path/to/Artemis.app
+xattr -cr /path/to/Pheme.app
 ```
 
 macOS asks for microphone permission the first time a stream starts with the mic enabled.

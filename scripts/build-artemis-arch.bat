@@ -302,11 +302,11 @@ echo DEBUG: Forcing entry into compilation section after qmake
 
 rem Verify the build actually produced something
 echo Verifying build output...
-echo DEBUG: Checking if Artemis.exe exists at app\%BUILD_CONFIG%\Artemis.exe
-if exist "app\%BUILD_CONFIG%\Artemis.exe" (
-    echo SUCCESS: Artemis.exe was built successfully
+echo DEBUG: Checking if Pheme.exe exists at app\%BUILD_CONFIG%\Pheme.exe
+if exist "app\%BUILD_CONFIG%\Pheme.exe" (
+    echo SUCCESS: Pheme.exe was built successfully
 ) else (
-    echo ERROR: Artemis.exe was not found after build!
+    echo ERROR: Pheme.exe was not found after build!
     echo Contents of app directory:
     dir app /s 2>nul
     echo Contents of current directory:
@@ -320,14 +320,14 @@ rem Debug: Check what was actually built
 echo Checking build output:
 dir "app\%BUILD_CONFIG%\*.exe" 2>nul
 if !ERRORLEVEL! NEQ 0 echo No exe files found in app\%BUILD_CONFIG%
-if exist "app\%BUILD_CONFIG%\Artemis.exe" (
-    echo Artemis.exe found, checking architecture...
-    file "app\%BUILD_CONFIG%\Artemis.exe" 2>nul
+if exist "app\%BUILD_CONFIG%\Pheme.exe" (
+    echo Pheme.exe found, checking architecture...
+    file "app\%BUILD_CONFIG%\Pheme.exe" 2>nul
     if !ERRORLEVEL! NEQ 0 echo file command not available
-    dumpbin /headers "app\%BUILD_CONFIG%\Artemis.exe" 2>nul | findstr "machine" 2>nul
+    dumpbin /headers "app\%BUILD_CONFIG%\Pheme.exe" 2>nul | findstr "machine" 2>nul
     if !ERRORLEVEL! NEQ 0 echo dumpbin not available
 ) else (
-    echo ERROR: Artemis.exe was not built!
+    echo ERROR: Pheme.exe was not built!
     dir "app\*" /s 2>nul
     if !ERRORLEVEL! NEQ 0 echo No files in app directory
 )
@@ -340,7 +340,7 @@ for /r "%BUILD_FOLDER%" %%f in (*.pdb) do (
 )
 copy %SOURCE_ROOT%\libs\windows\lib\%ARCH%\*.pdb %SYMBOLS_FOLDER%
 if !ERRORLEVEL! NEQ 0 goto Error
-7z a %SYMBOLS_FOLDER%\ArtemisDebuggingSymbols-%ARCH%-%VERSION%.zip %SYMBOLS_FOLDER%\*.pdb
+7z a %SYMBOLS_FOLDER%\PhemeDebuggingSymbols-%ARCH%-%VERSION%.zip %SYMBOLS_FOLDER%\*.pdb
 if !ERRORLEVEL! NEQ 0 goto Error
 
 echo Copying DLL dependencies
@@ -370,7 +370,7 @@ if not x%QT_PATH:\5.=%==x%QT_PATH% (
 )
 
 echo Deploying Qt dependencies
-%WINDEPLOYQT_CMD% --dir %DEPLOY_FOLDER% --%BUILD_CONFIG% --qmldir %SOURCE_ROOT%\app\gui --no-opengl-sw --no-compiler-runtime --no-sql %WINDEPLOYQT_ARGS% %BUILD_FOLDER%\app\%BUILD_CONFIG%\Artemis.exe
+%WINDEPLOYQT_CMD% --dir %DEPLOY_FOLDER% --%BUILD_CONFIG% --qmldir %SOURCE_ROOT%\app\gui --no-opengl-sw --no-compiler-runtime --no-sql %WINDEPLOYQT_ARGS% %BUILD_FOLDER%\app\%BUILD_CONFIG%\Pheme.exe
 if !ERRORLEVEL! NEQ 0 goto Error
 
 echo Deleting unused styles
@@ -387,7 +387,7 @@ rmdir /s /q %DEPLOY_FOLDER%\qml\QtQuick\NativeStyle
 
 if "%SIGN%"=="1" (
     echo Signing deployed binaries
-    set FILES_TO_SIGN=%BUILD_FOLDER%\app\%BUILD_CONFIG%\Artemis.exe
+    set FILES_TO_SIGN=%BUILD_FOLDER%\app\%BUILD_CONFIG%\Pheme.exe
     for /r "%DEPLOY_FOLDER%" %%f in (*.dll *.exe) do (
         set FILES_TO_SIGN=!FILES_TO_SIGN! %%f
     )
@@ -402,7 +402,7 @@ msbuild %SOURCE_ROOT%\wix\Artemis\Artemis.wixproj -Restore /p:Configuration=%BUI
 if !ERRORLEVEL! NEQ 0 goto Error
 
 echo Copying application binary to deployment directory
-copy %BUILD_FOLDER%\app\%BUILD_CONFIG%\Artemis.exe %DEPLOY_FOLDER%\Artemis.exe
+copy %BUILD_FOLDER%\app\%BUILD_CONFIG%\Pheme.exe %DEPLOY_FOLDER%\Pheme.exe
 if !ERRORLEVEL! NEQ 0 goto Error
 
 echo Building portable package
@@ -410,13 +410,13 @@ rem This must be done after WiX harvesting and signing, since the VCRT dlls are 
 rem and should not be harvested for inclusion in the full installer
 copy "%VC_REDIST_DLL_PATH%\*.dll" %DEPLOY_FOLDER%
 if !ERRORLEVEL! NEQ 0 goto Error
-rem This file tells Artemis that it's a portable installation
+rem This file tells Pheme that it's a portable installation
 echo. > %DEPLOY_FOLDER%\portable.dat
 if !ERRORLEVEL! NEQ 0 goto Error
-7z a %INSTALLER_FOLDER%\ArtemisPortable-%ARCH%-%VERSION%.zip %DEPLOY_FOLDER%\*
+7z a %INSTALLER_FOLDER%\PhemePortable-%ARCH%-%VERSION%.zip %DEPLOY_FOLDER%\*
 if !ERRORLEVEL! NEQ 0 goto Error
 
-echo Build successful for Artemis v%VERSION% %ARCH% binaries!
+echo Build successful for Pheme v%VERSION% %ARCH% binaries!
 exit /b 0
 
 :Error
