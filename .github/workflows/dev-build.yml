@@ -416,7 +416,7 @@ jobs:
         SEMANTIC_VERSION: ${{ needs.setup-version.outputs.version }}
       run: |
         # Find the generated portable ZIP file
-        $zipFile = Get-ChildItem -Path "build\installer-x64-release" -Filter "ArtemisPortable-*.zip" | Select-Object -First 1
+        $zipFile = Get-ChildItem -Path "build\installer-x64-release" -Filter "PhemePortable-*.zip" | Select-Object -First 1
         
         if ($zipFile) {
           # Rename portable ZIP for Artemis using semantic version
@@ -560,7 +560,7 @@ jobs:
         SEMANTIC_VERSION: ${{ needs.setup-version.outputs.version }}
       run: |
         # Find the generated portable ZIP file
-        $zipFile = Get-ChildItem -Path "build\installer-arm64-release" -Filter "ArtemisPortable-*.zip" | Select-Object -First 1
+        $zipFile = Get-ChildItem -Path "build\installer-arm64-release" -Filter "PhemePortable-*.zip" | Select-Object -First 1
         
         if ($zipFile) {
           # Rename portable ZIP for Artemis ARM64 using semantic version
@@ -757,7 +757,7 @@ jobs:
         SEMANTIC_VERSION: ${{ needs.setup-version.outputs.version }}
       run: |
         # Find the generated bundle
-        $bundleFile = Get-ChildItem -Path "build\installer-release" -Filter "ArtemisSetup*.exe" | Select-Object -First 1
+        $bundleFile = Get-ChildItem -Path "build\installer-release" -Filter "PhemeSetup*.exe" | Select-Object -First 1
         
         if ($bundleFile) {
           # Rename universal bundle
