@@ -32,7 +32,16 @@ jobs:
         echo "version=${BASE}-legacy.${GITHUB_RUN_NUMBER}" >> $GITHUB_OUTPUT
 
     - name: Build tools
-      run: brew install nasm pkg-config cmake || true
+      timeout-minutes: 10
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALL_UPGRADE: 1
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+      # cmake and pkg-config are preinstalled on the runner; nasm builds FFmpeg's x86 assembly
+      run: |
+        command -v nasm || brew install nasm
+        cmake --version | head -1
+        pkg-config --version
 
     - name: Restore dependencies
       id: deps-cache
