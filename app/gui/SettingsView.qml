@@ -2094,6 +2094,15 @@ Flickable {
                     width: parent.width
                 }
 
+                // Loaded separately so a missing Qt.labs.platform module (some Linux
+                // packages) hides only this section instead of breaking Settings
+                Loader {
+                    id: credentialFileSettingsLoader
+                    width: parent.width
+                    source: "CredentialFileSettings.qml"
+                    onLoaded: item.width = Qt.binding(function() { return credentialFileSettingsLoader.width })
+                }
+
                 // Note about Server Commands
                 Label {
                     width: parent.width

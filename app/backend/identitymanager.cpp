@@ -1,5 +1,6 @@
 #include "identitymanager.h"
 #include "utils.h"
+#include "credentialfile.h"
 
 #include <QDebug>
 
@@ -225,4 +226,19 @@ QByteArray
 IdentityManager::getPrivateKey()
 {
     return m_CachedPrivateKey;
+}
+
+bool IdentityManager::writeImportedIdentity(const QString& uniqueId, const QByteArray& certPem, const QByteArray& keyPem)
+{
+    if (uniqueId.isEmpty() || !CredentialFile::identityIsValid(certPem, keyPem)) {
+        return false;
+    }
+
+    QSettings settings;
+    settings.setValue(SER_UNIQUEID, uniqueId);
+    settings.setValue(SER_CERT, certPem);
+    settings.setValue(SER_KEY, keyPem);
+    settings.sync();
+    qInfo() << "Imported identity credentials into settings";
+    return settings.status() == QSettings::NoError;
 }

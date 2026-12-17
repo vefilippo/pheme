@@ -217,6 +217,7 @@ SOURCES += \
     backend/serverpermissions.cpp \
     backend/quickmenumanager.cpp \
     backend/otppairingmanager.cpp \
+    backend/credentialfile.cpp \
     settings/artemissettings.cpp \
     wm.cpp
 
@@ -261,6 +262,7 @@ HEADERS += \
     backend/serverpermissions.h \
     backend/quickmenumanager.h \
     backend/otppairingmanager.h \
+    backend/credentialfile.h \
     settings/artemissettings.h
 
 # Platform-specific renderers and decoders

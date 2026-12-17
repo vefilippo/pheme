@@ -24,6 +24,12 @@ public:
     IdentityManager*
     get();
 
+    // Stores an imported identity in settings. It takes effect on the next launch,
+    // because the running identity is cached. Returns false if the certificate or key is unreadable.
+    static
+    bool
+    writeImportedIdentity(const QString& uniqueId, const QByteArray& certPem, const QByteArray& keyPem);
+
 private:
     IdentityManager();
 

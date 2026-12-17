@@ -13,6 +13,7 @@ Pheme started as a fork of **[Artemis Qt](https://github.com/wjbeckett/artemis) 
 - **Device picker and level meter.** In *Settings → Audio* you can choose the input device and see a live level meter, so you can check the mic works before you connect.
 - **Mute during a stream.** Press `Ctrl + Alt + Shift + K` or use the Quick Menu. While muted, Pheme sends silence instead of stopping, so the host's audio playback stays continuous and unmuting is instant.
 - **Builds for older Macs.** A separate build runs on Intel Macs with macOS 10.13 High Sierra or later, such as a MacBook Air 2010.
+- **Credential file.** Pair one device, export a passphrase-protected file, and import it on your other devices: they connect to your hosts without a PIN. See [Setting up more devices](#setting-up-more-devices).
 
 The host must accept the microphone stream. Use [vefilippo/Apollo](https://github.com/vefilippo/Apollo), an Apollo build with mic passthrough. A standard Apollo or Sunshine host still works for video and audio, and simply ignores the mic.
 
@@ -41,6 +42,18 @@ xattr -cr /Applications/Pheme.app
 macOS 10.14 and later ask for microphone permission the first time a stream starts with the mic enabled.
 
 **macOS 10.13 build:** built with Qt 5.15 and dependencies compiled for 10.13, for Intel Macs whose last supported macOS is High Sierra. On these Macs, choose **H.264** in *Settings → Video codec*: they have no hardware decoder for HEVC. Automated checks confirm every binary targets 10.13, but it hasn't been tested on a real High Sierra Mac yet.
+
+## Setting up more devices
+
+Pair one device with your host as usual. Then, in *Settings → Pheme Features → Credential File*:
+
+1. Choose **Export credential file…**, pick where to save it and set a passphrase of at least 8 characters.
+2. On the other device, choose **Import credential file…**, select the file and enter the passphrase.
+3. Restart Pheme. Your hosts appear as paired.
+
+The file holds this device's identity and every paired host, with all its addresses. Keep it private: together with its passphrase it gives full access to your PCs, and all devices that import it share one identity, so the host sees them as one client. Nothing changes on the host.
+
+Importing replaces the device's own identity, so hosts it had paired on its own need pairing again. If the device already knows a host, the import updates only that host's certificate, not its addresses.
 
 ## Shortcuts
 

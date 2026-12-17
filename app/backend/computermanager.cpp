@@ -4,6 +4,7 @@
 #include "nvpairingmanager.h"
 #include "otppairingmanager.h"
 #include "identitymanager.h"
+#include "credentialfile.h"
 
 #include <Limelight.h>
 #include <QtEndian>
@@ -14,6 +15,7 @@
 #include <QCryptographicHash>
 #include <QRandomGenerator>
 #include <QRegularExpression>
+#include <QSaveFile>
 
 #include <random>
 #include <openssl/evp.h>
@@ -1468,3 +1470,132 @@ QString ComputerManager::generatePinString()
 }
 
 #include "computermanager.moc"
+
+namespace {
+
+// Hosts travel as the same INI text QSettings writes for them, so every field
+// NvComputer persists is carried without a second serializer.
+QByteArray hostToIni(const NvComputer& computer)
+{
+    return CredentialFile::settingsToIni([&](QSettings& settings) {
+        computer.serialize(settings, false);
+    });
+}
+
+NvComputer* hostFromIni(const QByteArray& ini)
+{
+    NvComputer* computer = nullptr;
+    CredentialFile::iniToSettings(ini, [&](QSettings& settings) {
+        computer = new NvComputer(settings);
+    });
+    if (computer != nullptr && (computer->uuid.isEmpty() || computer->serverCert.isNull())) {
+        delete computer;
+        computer = nullptr;
+    }
+    return computer;
+}
+
+}
+
+QString ComputerManager::exportCredentialFile(const QUrl& fileUrl, const QString& passphrase)
+{
+    CredentialBundle bundle;
+    {
+        QReadLocker lock(&m_Lock);
+        for (NvComputer* computer : m_KnownHosts) {
+            // pairState is only known after this session polls the host, so an offline host
+            // reads PS_UNKNOWN. A pinned server certificate is the stored sign of pairing.
+            bool paired;
+            {
+                QReadLocker computerLock(&computer->lock);
+                paired = !computer->serverCert.isNull() && computer->pairState != NvComputer::PS_NOT_PAIRED;
+            }
+            if (paired) {
+                QByteArray ini = hostToIni(*computer);
+                if (!ini.isEmpty()) {
+                    bundle.hostsIni.append(ini);
+                }
+            }
+        }
+    }
+    if (bundle.hostsIni.isEmpty()) {
+        return tr("Pair with a host before exporting.");
+    }
+
+    IdentityManager* identity = IdentityManager::get();
+    bundle.uniqueId = identity->getUniqueId();
+    bundle.certificatePem = identity->getCertificate();
+    bundle.privateKeyPem = identity->getPrivateKey();
+
+    QByteArray data = CredentialFile::write(bundle, passphrase);
+    if (data.isEmpty()) {
+        return tr("Could not encrypt the credential file.");
+    }
+
+    QSaveFile file(fileUrl.toLocalFile());
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
+        return tr("Could not write the file: %1").arg(file.errorString());
+    }
+
+    qInfo() << "Exported credential file with" << bundle.hostsIni.size() << "host(s)";
+    return QString();
+}
+
+QString ComputerManager::importCredentialFile(const QUrl& fileUrl, const QString& passphrase)
+{
+    QFile file(fileUrl.toLocalFile());
+    if (!file.open(QIODevice::ReadOnly)) {
+        return tr("Could not open the file.");
+    }
+
+    CredentialBundle bundle;
+    CredentialFile::Error error = CredentialFile::read(file.readAll(), passphrase, bundle);
+    if (error != CredentialFile::Error::None) {
+        return CredentialFile::errorText(error);
+    }
+
+    QList<NvComputer*> imported;
+    for (const QByteArray& ini : bundle.hostsIni) {
+        NvComputer* computer = hostFromIni(ini);
+        if (computer != nullptr) {
+            imported.append(computer);
+        }
+    }
+    if (imported.isEmpty()) {
+        return CredentialFile::errorText(CredentialFile::Error::BadPayload);
+    }
+
+    if (!IdentityManager::writeImportedIdentity(bundle.uniqueId, bundle.certificatePem, bundle.privateKeyPem)) {
+        qDeleteAll(imported);
+        return CredentialFile::errorText(CredentialFile::Error::BadPayload);
+    }
+
+    QList<NvComputer*> changed;
+    {
+        QWriteLocker lock(&m_Lock);
+        for (NvComputer* computer : imported) {
+            NvComputer* existing = m_KnownHosts.value(computer->uuid);
+            if (existing != nullptr) {
+                // Keep the live state of a known host; only its pinned certificate changes
+                {
+                    QWriteLocker computerLock(&existing->lock);
+                    existing->serverCert = computer->serverCert;
+                }
+                delete computer;
+                changed.append(existing);
+            }
+            else {
+                m_KnownHosts[computer->uuid] = computer;
+                startPollingComputer(computer);
+                changed.append(computer);
+            }
+        }
+    }
+
+    for (NvComputer* computer : changed) {
+        handleComputerStateChanged(computer);
+    }
+
+    qInfo() << "Imported credential file with" << changed.size() << "host(s)";
+    return QString();
+}

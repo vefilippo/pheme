@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <QMutex>
 #include <QWaitCondition>
+#include <QUrl>
 
 class ComputerManager;
 
@@ -228,6 +229,11 @@ public:
     Q_INVOKABLE void stopPollingAsync();
 
     Q_INVOKABLE void addNewHostManually(QString address);
+
+    // Credential file export/import: return an empty string on success, else a user-facing error
+    Q_INVOKABLE QString exportCredentialFile(const QUrl& fileUrl, const QString& passphrase);
+
+    Q_INVOKABLE QString importCredentialFile(const QUrl& fileUrl, const QString& passphrase);
 
     void addNewHost(NvAddress address, bool mdns, NvAddress mdnsIpv6Address = NvAddress());
 
