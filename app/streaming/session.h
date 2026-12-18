@@ -123,10 +123,12 @@ public:
             delete m_ServerCommandManager;
             m_ServerCommandManager = nullptr;
         }
-        if (m_ClipboardManager) {
-            delete m_ClipboardManager;
-            m_ClipboardManager = nullptr;
-        }
+        // m_ClipboardManager is the process-wide ClipboardManager::instance(),
+        // shared with the QML singleton and with every other Session. It is not
+        // ours to delete: doing so here freed it under the UI, and the next
+        // Session destroyed (sessions are garbage-collected by QML, often while
+        // the following stream tears down) deleted the same pointer again.
+        m_ClipboardManager = nullptr;
     };
 
     Q_INVOKABLE void exec(QWindow* qtWindow);
