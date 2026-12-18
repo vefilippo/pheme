@@ -30,6 +30,17 @@ The **?** button and the **Help** buttons in error dialogs still open the Moonli
 - **CI artifact names still say `artemis-…`** in `dev-build.yml`. Rename them to `pheme-…`.
 - **Attach the Windows ARM64 portable zip** to releases; CI already builds it.
 
+## Outdated libraries
+
+Versions bundled as of 0.7.1 (December 2026). The Windows ones come from the `libs` submodule ([vefilippo/moonlight-qt-prebuilts](https://github.com/vefilippo/moonlight-qt-prebuilts), branch `pheme-sdl-2.32.10`); its `build-sdl2-windows` workflow shows how to build a library there for x64 and arm64. The flags for the others are in [cgutman/moonlight-deps](https://github.com/cgutman/moonlight-deps).
+
+- **OpenSSL 3.3.2 (Windows): out of support since April 2026, no more security fixes.** Pairing and every HTTPS call to the host go through it. Move to the 3.5 LTS line (supported until April 2030). Most urgent.
+- **OpenSSL 3.0.15 (macOS 10.13 build, `scripts/macos-legacy/build-deps.sh`): out of support since September 2026.** Move to 3.5 LTS; check it still builds for 10.13.
+- **FFmpeg 7.1 (n7.1-14, late 2024) on Windows and macOS.** It parses the video from the network, so at least take the latest 7.1.x point release. Moving to 8.x/9.x changes the library names (`avcodec-62` and up), which `app/app.pro` hard-codes for macOS.
+- **SDL2 on macOS:** the main macOS prebuilts are the 2.31.0 dev snapshot (same problem as Windows had); the 10.13 build uses 2.30.9. Move both to 2.32.10.
+- **Smaller updates:** dav1d 1.5.0 → 1.5.5, libopus 1.5.2 → 1.6.1, SDL2_ttf 2.22.0 → 2.24.0, libplacebo 7.349 → 7.387 (check the renderer still builds: its API changes between versions).
+- **Qt 6.8.3:** the open-source 6.8 line gets no more fixes; current is 6.12. A newer Qt would also fix the Xcode 26 build failure under *Builds*. The macOS 10.13 build stays on Qt 5.15.2, the last Qt that runs there.
+
 ## Other
 
 - `app/backend/computermanager.cpp`: OTP pairing writes the PIN and passphrase to the debug log. Remove those lines.
