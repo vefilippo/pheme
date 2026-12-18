@@ -15,5 +15,6 @@
 	url = https://github.com/aizvorski/h264bitstream.git
 [submodule "libs"]
 	path = libs
-	url = https://github.com/cgutman/moonlight-qt-prebuilts.git
+	url = https://github.com/vefilippo/moonlight-qt-prebuilts.git
 	shallow = true
+	branch = pheme-sdl-2.32.10
