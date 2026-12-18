@@ -397,7 +397,7 @@ ApplicationWindow {
                 }
 
                 // TODO need to make sure browser is brought to foreground.
-                onClicked: Qt.openUrlExternally("https://github.com/wjbeckett/artemis/wiki/Setup-Guide");
+                onClicked: Qt.openUrlExternally("https://github.com/vefilippo/pheme/blob/publish/docs/help.md");
 
                 Keys.onDownPressed: {
                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)
@@ -452,7 +452,7 @@ ApplicationWindow {
         text: qsTr("No functioning hardware accelerated video decoder was detected by Pheme. " +
                    "Your streaming performance may be severely degraded in this configuration.")
         helpText: qsTr("Click the Help button for more information on solving this problem.")
-        helpUrl: "https://github.com/wjbeckett/artemis/wiki/Fixing-Hardware-Decoding-Problems"
+        helpUrl: "https://github.com/vefilippo/pheme/blob/publish/docs/help.md#hardware-decoding"
     }
 
     ErrorMessageDialog {
@@ -460,7 +460,7 @@ ApplicationWindow {
         text: qsTr("Hardware acceleration doesn't work on XWayland. Continuing on XWayland may result in poor streaming performance. " +
                    "Try running with QT_QPA_PLATFORM=wayland or switch to X11.")
         helpText: qsTr("Click the Help button for more information.")
-        helpUrl: "https://github.com/wjbeckett/artemis/wiki/Fixing-Hardware-Decoding-Problems"
+        helpUrl: "https://github.com/vefilippo/pheme/blob/publish/docs/help.md#hardware-decoding"
     }
 
     NavigableMessageDialog {
@@ -478,7 +478,7 @@ ApplicationWindow {
         text: qsTr("Pheme detected gamepads without a mapping:") + "\n" + unmappedGamepads
         helpTextSeparator: "\n\n"
         helpText: qsTr("Click the Help button for information on how to map your gamepads.")
-        helpUrl: "https://github.com/wjbeckett/artemis/wiki/Gamepad-Mapping"
+        helpUrl: "https://github.com/vefilippo/pheme/blob/publish/docs/help.md#gamepad-mapping"
     }
 
     // This dialog appears when quitting via keyboard or gamepad button
