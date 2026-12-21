@@ -12,6 +12,7 @@
 #include <QTcpSocket>
 #include <QUdpSocket>
 #include <QtEndian>
+#include <QThread>
 
 #include <atomic>
 #include <thread>
@@ -63,9 +64,15 @@ private:
     {
         QTcpServer server;
         QUdpSocket udp;
-        server.listen(QHostAddress::LocalHost, 0);
+        // TCP and UDP must share one port number, like iperf3: retry until both are free.
+        for (;;) {
+            server.listen(QHostAddress::LocalHost, 0);
+            if (udp.bind(QHostAddress::LocalHost, server.serverPort())) {
+                break;
+            }
+            server.close();
+        }
         m_Port = server.serverPort();
-        udp.bind(QHostAddress::LocalHost, m_Port);
         m_Ready = true;
         while (!m_Stop && !server.waitForNewConnection(100)) {}
         if (m_Stop) return;
@@ -78,6 +85,7 @@ private:
         if (!readJson(*s)) return;
         sendState(*s, 10);
         if (m_Behaviour == "noUdpReply") { s->waitForDisconnected(5000); return; }
+        if (m_Behaviour == "noUdpReplyClose") { QThread::msleep(300); s->close(); return; }
         if (!udp.waitForReadyRead(5000)) return;
         QHostAddress from; quint16 fromPort;
         char msg[16];
@@ -86,6 +94,19 @@ private:
         udp.writeDatagram(reinterpret_cast<char*>(&reply), 4, from, fromPort);
         sendState(*s, 1);
         sendState(*s, 2);
+        if (m_Behaviour == "spoofed") {
+            // Valid-looking test datagrams from another port than the server's.
+            QUdpSocket spoofer;
+            spoofer.bind(QHostAddress::LocalHost, 0);
+            for (quint32 seq = 1; seq <= 200; ++seq) {
+                QByteArray d(1200, '\0');
+                qToBigEndian<quint32>(1, d.data());
+                qToBigEndian<quint32>(0, d.data() + 4);
+                qToBigEndian<quint32>(seq, d.data() + 8);
+                spoofer.writeDatagram(d, from, fromPort);
+            }
+            spoofer.waitForBytesWritten(1000);
+        }
         signed char st = 0;
         if (!readExactly(*s, reinterpret_cast<char*>(&st), 1, 10000)) { m_SawClientEnd = true; return; }
         if (st != 4) { m_SawClientEnd = true; return; }
@@ -368,6 +389,43 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, 1000);
         QVERIFY(failed.first().first().toString().contains("allowed"));
         QVERIFY(!client.isRunning());
+    }
+
+    void udpBlockedWhileServerCloses()
+    {
+        FakeServer server("noUdpReplyClose");
+        SpeedTestClient client;
+        autoTicket(client, server.port());
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QVERIFY(failed.wait(4000));
+        QVERIFY2(failed.first().first().toString().contains("UDP"), qPrintable(failed.first().first().toString()));
+    }
+
+    void foreignDatagramsAreIgnored()
+    {
+        FakeServer server("spoofed");
+        SpeedTestClient client;
+        client.setSteps({5000});
+        client.setStepSeconds(1);
+        autoTicket(client, server.port());
+        QSignalSpy steps(&client, &SpeedTestClient::stepFinished);
+        QSignalSpy finished(&client, &SpeedTestClient::finished);
+        client.start("127.0.0.1");
+        QVERIFY(finished.wait(8000));
+        QCOMPARE(steps.size(), 1);
+        QCOMPARE(steps.first()[2].toDouble(), 100.0);  // the spoofed packets didn't count
+    }
+
+    void sequenceBeyondLimitIsIgnored()
+    {
+        UdpStatsAccumulator acc;
+        acc.setMaxSeq(100);
+        feed(acc, 100);
+        acc.addPacket(4000000000u, 1, 0, 3000000, 1200);
+        acc.addPacket(0, 1, 0, 3000000, 1200);
+        QCOMPARE(acc.packetsReceived(), 100);
+        QCOMPARE(acc.lossPercent(100), 0.0);
     }
 
     void stopRule()

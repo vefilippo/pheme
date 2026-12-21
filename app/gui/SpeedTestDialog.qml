@@ -91,7 +91,13 @@ NavigableDialog {
                 Layout.maximumWidth: 520
                 wrapMode: Text.Wrap
                 text: model.line
-                color: model.bad ? "#e57373" : palette.text
+                // Only lossy rows get a colour; the others keep the theme's text colour.
+                // (palette needs QtQuick.Controls 2.3, which the Qt 5.15 build doesn't import.)
+                Component.onCompleted: {
+                    if (model.bad) {
+                        color = "#e57373"
+                    }
+                }
             }
         }
 

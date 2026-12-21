@@ -12,6 +12,9 @@ public:
     // from the packet header; arrivalUsec: local arrival time in microseconds.
     void addPacket(quint32 seq, quint32 sentSec, quint32 sentUsec, qint64 arrivalUsec, int bytes);
 
+    // Ignore sequence numbers above this (0: no limit) and the invalid 0.
+    void setMaxSeq(quint32 maxSeq) { m_MaxSeq = maxSeq; }
+
     qint64 packetsReceived() const { return m_Received; }
     qint64 bytesReceived() const { return m_Bytes; }
     qint64 outOfOrder() const { return m_OutOfOrder; }
@@ -27,6 +30,7 @@ private:
     qint64 m_Bytes = 0;
     qint64 m_OutOfOrder = 0;
     quint32 m_HighestSeq = 0;
+    quint32 m_MaxSeq = 0;
     QSet<quint32> m_Seen;
     bool m_HaveTransit = false;
     qint64 m_PrevTransitUs = 0;

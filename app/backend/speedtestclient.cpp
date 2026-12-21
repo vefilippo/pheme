@@ -171,6 +171,10 @@ void SpeedTestClient::onTcpLost()
     case Phase::Connecting:
         fail(tr("Apollo answered, but its speed test port %1 can't be reached. Check that the router forwards TCP and UDP %1 to the host.").arg(m_Port));
         return;
+    case Phase::WaitingUdp:
+        // The host gave up waiting for our UDP datagrams.
+        fail(tr("TCP port %1 works, but no UDP gets through. Check that the router forwards UDP %1 to the host.").arg(m_Port));
+        return;
     default:
         fail(tr("Lost the connection to the host during the speed test."));
         return;
@@ -264,11 +268,15 @@ void SpeedTestClient::handleState(signed char state)
         break;
     case TEST_START:
         break;
-    case TEST_RUNNING:
+    case TEST_RUNNING: {
+        // A sequence number far beyond what this step can send is not from this test.
+        qint64 expected = qint64(m_Steps[m_StepIndex]) * 1000 * m_StepSeconds / (DATAGRAM_LEN * 8);
+        m_Stats.setMaxSeq(quint32(expected * 2 + 1000));
         m_Phase = Phase::Running;
         m_Timeout.stop();
         m_StepTimer.start(m_StepSeconds * 1000);
         break;
+    }
     case EXCHANGE_RESULTS:
         writeJson(resultsJson());
         m_ExpectServerResults = true;
@@ -318,9 +326,11 @@ void SpeedTestClient::onUdpReadyRead()
 {
     while (m_Udp && m_Udp->hasPendingDatagrams()) {
         QByteArray d(int(qMax<qint64>(m_Udp->pendingDatagramSize(), 0)), '\0');
-        qint64 n = m_Udp->readDatagram(d.data(), d.size());
-        if (n < 0) {
-            continue;
+        QHostAddress sender;
+        quint16 senderPort = 0;
+        qint64 n = m_Udp->readDatagram(d.data(), d.size(), &sender, &senderPort);
+        if (n < 0 || senderPort != m_Port || !sender.isEqual(m_UdpPeer, QHostAddress::ConvertV4MappedToIPv4)) {
+            continue;  // only the host's speed test port may feed this test
         }
         d.resize(int(n));
         qint64 arrival = nowUs();

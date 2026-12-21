@@ -4,7 +4,7 @@
 
 void UdpStatsAccumulator::addPacket(quint32 seq, quint32 sentSec, quint32 sentUsec, qint64 arrivalUsec, int bytes)
 {
-    if (m_Seen.contains(seq)) {
+    if (seq == 0 || (m_MaxSeq != 0 && seq > m_MaxSeq) || m_Seen.contains(seq)) {
         return;
     }
     m_Seen.insert(seq);
