@@ -45,7 +45,7 @@ The host sends test traffic the way it sends video (UDP, from the host to you) a
 - Losses at every speed usually mean a weak connection on your side (Wi-Fi far from the router, a phone hotspot), or a long route to the host. A round trip above ~150 ms is distance, and no setting changes it.
 - Don't run it while streaming: both compete for the same connection.
 
-It needs a host running an Apollo build with the speed test (vefilippo/Apollo), and a paired device with the **View** permission in Apollo's web page. Apollo answers on its base port + 22 (48011 by default), TCP and UDP; with UPnP on it opens that port on the router by itself, otherwise forward it with the other ports. Speed test can be turned off in Apollo's *Configuration → Network*.
+It needs a host running [vefilippo/Apollo](https://github.com/vefilippo/Apollo/releases) v0.4.6-mic.7 or later, and a paired device with the **View** permission in Apollo's web page. Apollo answers on its base port + 22 (48011 by default), TCP and UDP; with UPnP on it opens that port on the router by itself, otherwise forward it with the other ports. Speed test can be turned off in Apollo's *Configuration → Network*.
 
 ## Hardware decoding
 
