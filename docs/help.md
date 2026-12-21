@@ -4,6 +4,7 @@ Pheme streams games and desktops from a PC running [Apollo](https://github.com/C
 
 - [Setting up a host](#setting-up-a-host)
 - [Troubleshooting](#troubleshooting)
+- [Speed test](#speed-test)
 - [Hardware decoding](#hardware-decoding)
 - [Gamepad mapping](#gamepad-mapping)
 
@@ -23,6 +24,7 @@ If Pheme can't reach the host, the host's firewall or the router is probably blo
 | TCP | 47984, 47989, 48010 | Pairing, app list, starting a stream |
 | UDP | 47998, 47999, 48000 | Video, control, audio |
 | UDP | 48001 | Microphone (Apollo) |
+| TCP and UDP | 48011 | Speed test (Apollo with Pheme's speed test) |
 
 If the host uses a different base port, all of these move by the same amount. To stream from outside your home network, forward these ports on the host's router, or use a VPN such as Tailscale so the host is reachable directly.
 
@@ -33,6 +35,17 @@ If the host uses a different base port, all of these move by the same amount. To
 - **"No video received from host."** UDP 47998 is blocked: see [Firewall and ports](#firewall-and-ports).
 - **The host doesn't hear the microphone.** Check that *Enable microphone streaming* is on in *Settings → Audio Settings*, that the host is Apollo, and that UDP 48001 is open. `Ctrl + Alt + Shift + K` mutes and unmutes the microphone; while muted, a notice is shown during the stream.
 - **Pheme crashed.** Pheme writes a log (`Pheme-*.log`) and, after a crash, a dump (`Moonlight-*.dmp`). The portable version keeps them next to `Pheme.exe`. Attach both when you report the problem.
+
+## Speed test
+
+If a stream stutters or drops frames, check how much of it gets from the host to you: right-click the host (or open its menu) and choose **Speed Test**, then **Start**.
+
+The host sends test traffic the way it sends video (UDP, from the host to you) at 5, 10, 20, 40 and 80 Mbps, about 4 seconds each, and stops at the first speed that loses more than 5%. For each speed you see what arrived, how much was lost and the jitter, then the round-trip time and a **recommended bitrate**. **Use N Mbps** sets it as your video bitrate.
+
+- Losses at every speed usually mean a weak connection on your side (Wi-Fi far from the router, a phone hotspot), or a long route to the host. A round trip above ~150 ms is distance, and no setting changes it.
+- Don't run it while streaming: both compete for the same connection.
+
+It needs a host running an Apollo build with the speed test (vefilippo/Apollo), and a paired device with the **View** permission in Apollo's web page. Apollo answers on its base port + 22 (48011 by default), TCP and UDP; with UPnP on it opens that port on the router by itself, otherwise forward it with the other ports. Speed test can be turned off in Apollo's *Configuration → Network*.
 
 ## Hardware decoding
 

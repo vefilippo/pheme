@@ -13,6 +13,7 @@ Pheme started as a fork of **[Artemis Qt](https://github.com/wjbeckett/artemis) 
 - **Device picker and level meter.** In *Settings → Audio* you can choose the input device and see a live level meter, so you can check the mic works before you connect.
 - **Mute during a stream.** Press `Ctrl + Alt + Shift + K` or use the Quick Menu. While muted, Pheme sends silence instead of stopping, so the host's audio playback stays continuous and unmuting is instant.
 - **Builds for older Macs.** A separate build runs on Intel Macs with macOS 10.13 High Sierra or later, such as a MacBook Air 2010.
+- **Speed test.** *Speed Test* in a host's menu measures how much of a stream gets from the host to you (loss, jitter, round trip) at 5 to 80 Mbps and recommends a bitrate. Needs an Apollo build with the speed test ([vefilippo/Apollo](https://github.com/vefilippo/Apollo)).
 - **Credential file.** Pair one device, export a passphrase-protected file, and import it on your other devices: they connect to your hosts without a PIN. See [Setting up more devices](#setting-up-more-devices).
 
 The host must accept the microphone stream. Use [vefilippo/Apollo](https://github.com/vefilippo/Apollo), an Apollo build with mic passthrough. A standard Apollo or Sunshine host still works for video and audio, and simply ignores the mic.

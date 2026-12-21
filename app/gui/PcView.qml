@@ -243,6 +243,16 @@ CenteredGridView {
                         testConnectionDialog.open()
                     }
                 }
+                NavigableMenuItem {
+                    parentMenu: pcContextMenu
+                    text: qsTr("Speed Test")
+                    visible: model.online && model.paired
+                    onTriggered: {
+                        speedTestDialog.computerIndex = index
+                        speedTestDialog.pcName = model.name
+                        speedTestDialog.open()
+                    }
+                }
 
                 NavigableMenuItem {
                     parentMenu: pcContextMenu
@@ -378,6 +388,11 @@ CenteredGridView {
         onAccepted: {
             computerModel.deleteComputer(pcIndex)
         }
+    }
+
+    SpeedTestDialog {
+        id: speedTestDialog
+        computerModel: pcGrid.computerModel
     }
 
     NavigableMessageDialog {
