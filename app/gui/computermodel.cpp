@@ -240,6 +240,11 @@ signals:
     void connectionTestCompleted(int result, QString blockedPorts);
 };
 
+NvComputer* ComputerModel::computerAt(int computerIndex) const
+{
+    return computerIndex >= 0 && computerIndex < m_Computers.count() ? m_Computers[computerIndex] : nullptr;
+}
+
 void ComputerModel::testConnectionForComputer(int)
 {
     DeferredTestConnectionTask* testConnectionTask = new DeferredTestConnectionTask();

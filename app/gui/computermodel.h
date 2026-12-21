@@ -44,6 +44,9 @@ public:
 
     Q_INVOKABLE void testConnectionForComputer(int computerIndex);
 
+    // For C++ callers on the GUI thread; nullptr when the index is out of range.
+    NvComputer* computerAt(int computerIndex) const;
+
     Q_INVOKABLE void wakeComputer(int computerIndex);
 
     Q_INVOKABLE void renameComputer(int computerIndex, QString name);

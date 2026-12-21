@@ -219,6 +219,8 @@ SOURCES += \
     backend/otppairingmanager.cpp \
     backend/credentialfile.cpp \
     backend/speedteststats.cpp \
+    backend/speedtestclient.cpp \
+    backend/speedtest.cpp \
     settings/artemissettings.cpp \
     wm.cpp
 
@@ -265,6 +267,8 @@ HEADERS += \
     backend/otppairingmanager.h \
     backend/credentialfile.h \
     backend/speedteststats.h \
+    backend/speedtestclient.h \
+    backend/speedtest.h \
     settings/artemissettings.h
 
 # Platform-specific renderers and decoders

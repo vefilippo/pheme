@@ -7,5 +7,7 @@ CONFIG -= app_bundle
 
 INCLUDEPATH += $$PWD/../../app/backend
 SOURCES += tst_speedtest.cpp \
-    $$PWD/../../app/backend/speedteststats.cpp
-HEADERS += $$PWD/../../app/backend/speedteststats.h
+    $$PWD/../../app/backend/speedteststats.cpp \
+    $$PWD/../../app/backend/speedtestclient.cpp
+HEADERS += $$PWD/../../app/backend/speedteststats.h \
+    $$PWD/../../app/backend/speedtestclient.h

@@ -98,6 +98,12 @@ private:
     QString m_ErrorText;
 };
 
+struct SpeedTestTicket
+{
+    QString ticket;
+    quint16 port = 0;
+};
+
 class NvHTTP : public QObject
 {
     Q_OBJECT
@@ -190,6 +196,12 @@ public:
 
     bool
     sendClipboardContent(const QString& content);
+
+    // One-time ticket for Apollo's built-in speed test (paired clients with View permission).
+    // Throws GfeHttpResponseException or QtNetworkReplyException (401: not allowed,
+    // 404: Apollo without speed test, or speed test disabled).
+    SpeedTestTicket
+    requestSpeedTestTicket();
 
     // Server command methods are now handled through LiSendExecServerCmd in the moonlight-common-c library
 

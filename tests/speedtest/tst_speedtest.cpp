@@ -1,6 +1,124 @@
 #include <QtTest>
 
 #include "speedteststats.h"
+#include "speedtestclient.h"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QUdpSocket>
+#include <QtEndian>
+
+#include <atomic>
+#include <thread>
+
+namespace {
+const QString kTicket = QStringLiteral("abcdefghijklmnopqrstuvwxyz0123456789");
+
+// A scripted iperf3 server for one connection, run with blocking Qt calls on its own thread.
+// Behaviours: "refuse" (ACCESS_DENIED after the cookie), "noUdpReply" (never answers the UDP
+// connect), "noData" (full protocol but no datagrams; reports 1000 sent).
+class FakeServer
+{
+public:
+    explicit FakeServer(QString behaviour) : m_Behaviour(std::move(behaviour))
+    {
+        m_Thread = std::thread([this] { run(); });
+        while (!m_Ready) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    }
+    ~FakeServer() { m_Stop = true; m_Thread.join(); }
+
+    quint16 port() const { return m_Port; }
+    bool sawCookie() const { return m_SawCookie; }
+    bool sawClientEnd() const { return m_SawClientEnd; }  // byte 12 or disconnect after start
+
+private:
+    static bool readExactly(QTcpSocket& s, char* out, int n, int timeoutMs = 5000)
+    {
+        int got = 0;
+        while (got < n) {
+            if (s.bytesAvailable() == 0 && !s.waitForReadyRead(timeoutMs)) {
+                return false;
+            }
+            got += int(s.read(out + got, n - got));
+        }
+        return true;
+    }
+    static void sendState(QTcpSocket& s, signed char st) { s.write(reinterpret_cast<char*>(&st), 1); s.waitForBytesWritten(1000); }
+    static bool readJson(QTcpSocket& s)
+    {
+        quint32 lenBe;
+        if (!readExactly(s, reinterpret_cast<char*>(&lenBe), 4)) return false;
+        QByteArray json(int(qFromBigEndian(lenBe)), '\0');
+        return readExactly(s, json.data(), json.size());
+    }
+
+    void run()
+    {
+        QTcpServer server;
+        QUdpSocket udp;
+        server.listen(QHostAddress::LocalHost, 0);
+        m_Port = server.serverPort();
+        udp.bind(QHostAddress::LocalHost, m_Port);
+        m_Ready = true;
+        while (!m_Stop && !server.waitForNewConnection(100)) {}
+        if (m_Stop) return;
+        QTcpSocket* s = server.nextPendingConnection();
+        char cookie[37];
+        if (!readExactly(*s, cookie, 37)) return;
+        m_SawCookie = QByteArray(cookie, 36) == kTicket.toLatin1();
+        if (m_Behaviour == "refuse") { sendState(*s, -1); s->waitForDisconnected(1000); return; }
+        sendState(*s, 9);
+        if (!readJson(*s)) return;
+        sendState(*s, 10);
+        if (m_Behaviour == "noUdpReply") { s->waitForDisconnected(5000); return; }
+        if (!udp.waitForReadyRead(5000)) return;
+        QHostAddress from; quint16 fromPort;
+        char msg[16];
+        udp.readDatagram(msg, sizeof(msg), &from, &fromPort);
+        quint32 reply = qToLittleEndian<quint32>(0x39383736);
+        udp.writeDatagram(reinterpret_cast<char*>(&reply), 4, from, fromPort);
+        sendState(*s, 1);
+        sendState(*s, 2);
+        signed char st = 0;
+        if (!readExactly(*s, reinterpret_cast<char*>(&st), 1, 10000)) { m_SawClientEnd = true; return; }
+        if (st != 4) { m_SawClientEnd = true; return; }
+        sendState(*s, 13);
+        if (!readJson(*s)) return;
+        QByteArray results = R"({"cpu_util_total":0,"cpu_util_user":0,"cpu_util_system":0,"sender_has_retransmits":-1,"streams":[{"id":1,"bytes":1200000,"retransmits":-1,"jitter":0,"errors":0,"packets":1000,"start_time":0,"end_time":1}]})";
+        quint32 lenBe = qToBigEndian<quint32>(quint32(results.size()));
+        s->write(reinterpret_cast<char*>(&lenBe), 4);
+        s->write(results);
+        sendState(*s, 14);
+        readExactly(*s, reinterpret_cast<char*>(&st), 1, 2000);
+    }
+
+    QString m_Behaviour;
+    std::thread m_Thread;
+    std::atomic<bool> m_Ready {false}, m_Stop {false}, m_SawCookie {false}, m_SawClientEnd {false};
+    std::atomic<quint16> m_Port {0};
+};
+
+QString iperf3Path()
+{
+    QString env = qEnvironmentVariable("IPERF3");
+    return env.isEmpty() ? QStringLiteral("C:/Tools/iperf3/iperf3.exe") : env;
+}
+
+// Answers every ticket request with kTicket and the given port.
+void autoTicket(SpeedTestClient& client, quint16 port)
+{
+    QObject::connect(&client, &SpeedTestClient::ticketNeeded, &client, [&client, port] {
+        client.ticketReady(kTicket, port);
+    });
+}
+}
 
 class TestSpeedTest : public QObject
 {
@@ -113,6 +231,143 @@ private slots:
         QVector<SpeedTestStep> steps {{5000, 4000, 2.0, 1}};
         QCOMPARE(recommendedBitrateKbps(steps), 0);
         QCOMPARE(recommendedBitrateKbps({}), 0);
+    }
+
+    void realIperfServer()
+    {
+        if (!QFile::exists(iperf3Path())) {
+            QSKIP("iperf3 not found");
+        }
+        QProcess server;
+        server.start(iperf3Path(), {"-s", "-p", "5299"});
+        QVERIFY(server.waitForStarted());
+        QTest::qWait(500);
+
+        SpeedTestClient client;
+        client.setSteps({5000, 10000});
+        client.setStepSeconds(2);
+        autoTicket(client, 5299);
+        QSignalSpy steps(&client, &SpeedTestClient::stepFinished);
+        QSignalSpy finished(&client, &SpeedTestClient::finished);
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QVERIFY(finished.wait(20000) || !failed.isEmpty());
+        server.kill();
+        server.waitForFinished();
+
+        QVERIFY2(failed.isEmpty(), failed.isEmpty() ? "" : qPrintable(failed.first().first().toString()));
+        QCOMPARE(steps.size(), 2);
+        for (int i = 0; i < 2; ++i) {
+            int target = steps[i][0].toInt();
+            double received = steps[i][1].toDouble();
+            double loss = steps[i][2].toDouble();
+            QVERIFY2(loss < 1.0, qPrintable(QString::number(loss)));
+            QVERIFY2(qAbs(received - target) < target * 0.15, qPrintable(QString("%1 vs %2").arg(received).arg(target)));
+        }
+        QVERIFY(finished.first()[0].toInt() >= 0);
+        QCOMPARE(finished.first()[1].toInt(), 8000);
+        QVERIFY(!client.isRunning());
+    }
+
+    // Opt-in: against Apollo's built-in server (see SpeedTestInterop.DISABLED_Serve in Apollo).
+    void apolloServer()
+    {
+        quint16 port = quint16(qEnvironmentVariableIntValue("PHEME_APOLLO_SPEEDTEST_PORT"));
+        if (port == 0) {
+            QSKIP("set PHEME_APOLLO_SPEEDTEST_PORT to run against Apollo");
+        }
+        SpeedTestClient client;
+        client.setSteps({5000, 20000, 80000});
+        client.setStepSeconds(2);
+        autoTicket(client, port);
+        QSignalSpy steps(&client, &SpeedTestClient::stepFinished);
+        QSignalSpy finished(&client, &SpeedTestClient::finished);
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QVERIFY(finished.wait(30000) || !failed.isEmpty());
+        QVERIFY2(failed.isEmpty(), failed.isEmpty() ? "" : qPrintable(failed.first().first().toString()));
+        QCOMPARE(steps.size(), 3);
+        for (const auto& step : steps) {
+            int target = step[0].toInt();
+            QVERIFY2(step[2].toDouble() < 1.0, qPrintable(QString("loss %1 at %2").arg(step[2].toDouble()).arg(target)));
+            QVERIFY2(qAbs(step[1].toDouble() - target) < target * 0.15, qPrintable(QString("%1 vs %2").arg(step[1].toDouble()).arg(target)));
+        }
+        QCOMPARE(finished.first()[1].toInt(), 64000);
+    }
+
+    void refusedSaysBusy()
+    {
+        FakeServer server("refuse");
+        SpeedTestClient client;
+        autoTicket(client, server.port());
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QVERIFY(failed.wait(5000));
+        QVERIFY2(failed.first().first().toString().contains("busy"), qPrintable(failed.first().first().toString()));
+        QVERIFY(server.sawCookie());
+        QVERIFY(!client.isRunning());
+    }
+
+    void udpReplyTimeout()
+    {
+        FakeServer server("noUdpReply");
+        SpeedTestClient client;
+        client.setTimeoutMs(1500);
+        autoTicket(client, server.port());
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QVERIFY(failed.wait(4000));
+        QVERIFY2(failed.first().first().toString().contains("UDP"), qPrintable(failed.first().first().toString()));
+    }
+
+    void noDataIsTotalLoss()
+    {
+        FakeServer server("noData");
+        SpeedTestClient client;
+        client.setSteps({5000, 10000});
+        client.setStepSeconds(1);
+        autoTicket(client, server.port());
+        QSignalSpy steps(&client, &SpeedTestClient::stepFinished);
+        QSignalSpy finished(&client, &SpeedTestClient::finished);
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QVERIFY(finished.wait(8000));
+        QVERIFY(failed.isEmpty());
+        QCOMPARE(steps.size(), 1);  // stopped after the first step
+        QCOMPARE(steps.first()[2].toDouble(), 100.0);
+        QCOMPARE(finished.first()[1].toInt(), 0);
+    }
+
+    void cancelMidStep()
+    {
+        FakeServer server("noData");
+        SpeedTestClient client;
+        client.setStepSeconds(3);
+        autoTicket(client, server.port());
+        QSignalSpy finished(&client, &SpeedTestClient::finished);
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QTest::qWait(1000);
+        QVERIFY(client.isRunning());
+        client.cancel();
+        QVERIFY(!client.isRunning());
+        QTest::qWait(500);
+        QVERIFY(finished.isEmpty());
+        QVERIFY(failed.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(server.sawClientEnd(), 3000);
+    }
+
+    void ticketFailureIsReported()
+    {
+        SpeedTestClient client;
+        QObject::connect(&client, &SpeedTestClient::ticketNeeded, &client, [&client] {
+            client.ticketFailed("This device isn't allowed to run a speed test on this host.");
+        });
+        QSignalSpy failed(&client, &SpeedTestClient::failed);
+        client.start("127.0.0.1");
+        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, 1000);
+        QVERIFY(failed.first().first().toString().contains("allowed"));
+        QVERIFY(!client.isRunning());
     }
 
     void stopRule()

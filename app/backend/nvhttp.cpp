@@ -654,6 +654,25 @@ NvHTTP::openConnection(QUrl baseUrl,
     return reply;
 }
 
+SpeedTestTicket
+NvHTTP::requestSpeedTestTicket()
+{
+    QString xml = openConnectionToString(m_BaseUrlHttps,
+                                         "speedtest",
+                                         QString(),
+                                         REQUEST_TIMEOUT_MS,
+                                         NvLogLevel::NVLL_ERROR);
+    verifyResponseStatus(xml);
+
+    SpeedTestTicket ticket;
+    ticket.ticket = getXmlString(xml, "ticket");
+    ticket.port = getXmlString(xml, "port").toUShort();
+    if (ticket.ticket.size() != 36 || ticket.port == 0) {
+        throw GfeHttpResponseException(-1, "Invalid speed test ticket");
+    }
+    return ticket;
+}
+
 // Artemis clipboard sync methods (Apollo servers only)
 QString
 NvHTTP::getClipboardContent()
