@@ -84,6 +84,18 @@ while IFS= read -r -d '' f; do
         fail=1
     fi
 
+    # Bundled libraries must really be in the bundle, or dyld aborts at launch.
+    # @rpath is Contents/Frameworks (the app's own rpath).
+    while IFS= read -r dep; do
+        case "$dep" in
+            @rpath/*) target="$APP/Contents/Frameworks/${dep#@rpath/}" ;;
+            @executable_path/*) target="$APP/Contents/MacOS/${dep#@executable_path/}" ;;
+            @loader_path/*) target="$(dirname "$f")/${dep#@loader_path/}" ;;
+            *) continue ;;
+        esac
+        [ "$dep" = "$selfid" ] || [ -e "$target" ] || { echo "ERROR: $f needs $dep, which is not in the bundle"; fail=1; }
+    done < <(otool -L "$f" | tail -n +2 | awk '{print $1}')
+
     # x86_64 only: the 2010 MacBook Air has no other architecture
     lipo -archs "$f" 2>/dev/null | grep -q x86_64 || { echo "ERROR: $f has no x86_64 slice"; fail=1; }
 done < <(find "$APP" -type f -print0)

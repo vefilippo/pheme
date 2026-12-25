@@ -34,10 +34,13 @@ fetch() { # url dir
     cd "$SRC/$dir"
 }
 
+# Absolute install names, like FFmpeg's: CMake's default is @rpath/..., which
+# macdeployqt can't find in PREFIX, so the library would be left out of the app.
 cmake_build() { # extra cmake args...
     cmake -S . -B build -G "Unix Makefiles" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+        -DCMAKE_INSTALL_NAME_DIR="$PREFIX/lib" \
         -DCMAKE_OSX_ARCHITECTURES=$ARCH \
         -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET \
         -DCMAKE_PREFIX_PATH="$PREFIX" \
